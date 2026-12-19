@@ -8,36 +8,17 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const ROOM_PASSWORD = process.env.ROOM_PASSWORD || 'al'; // غيّر كلمة المرور إذا أردت
 const DATA_FILE = path.join(__dirname, 'messages.json');
-const UPLOAD_DIR = path.join(__dirname, 'uploads', 'videos');
 
 const MAX_AGE = 24 * 60 * 60 * 1000;
 const MAX_MESSAGES = 25; // أقصى عدد للرسائل
 const MAX_IMAGE_BASE64_LEN = 900 * 1024; // حد أقصى آمن للصورة المضغوطة
-const MAX_VIDEO_BYTES = 20 * 1024 * 1024; // 20 MB حد أقصى للفيديو
-const MAX_VIDEO_SECONDS = 10; // حد أقصى لمدة الفيديو
-
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 app.use(express.json({ limit: '5mb' }));
 app.use(express.text({ type: '*/*', limit: '64kb' }));
-app.use('/media/videos', express.static(UPLOAD_DIR, {
-    maxAge: '1h',
-    setHeaders(res) {
-        res.setHeader('Cache-Control', 'no-store');
-    }
-}));
 
 // جلسات المستخدمين وتتبع المتواجدين أونلاين
 const sessions = new Map();
 const activeUsers = new Map();
-
-function deleteVideoFile(videoUrl) {
-    if (!videoUrl || typeof videoUrl !== 'string') return;
-    const baseName = path.basename(videoUrl);
-    if (!/^[a-f0-9]+\.(mp4|webm)$/i.test(baseName)) return;
-    const fullPath = path.join(UPLOAD_DIR, baseName);
-    fs.unlink(fullPath, () => {});
-}
 
 // تحميل الرسائل القديمة
 function loadMessages() {
@@ -69,21 +50,15 @@ function saveMessages() {
     }
 }
 
-// حذف الرسائل بعد 24 ساعة + حذف ملفات الفيديو المرتبطة
+// حذف الرسائل بعد 24 ساعة
 function cleanMessages() {
     const now = Date.now();
     const oldLength = messages.length;
-    const kept = [];
 
-    for (const msg of messages) {
-        if (msg.timestamp && now - msg.timestamp < MAX_AGE) {
-            kept.push(msg);
-        } else if (msg.video) {
-            deleteVideoFile(msg.video);
-        }
-    }
-
-    messages = kept;
+    messages = messages.filter(msg =>
+        msg.timestamp &&
+        now - msg.timestamp < MAX_AGE
+    );
 
     if (messages.length !== oldLength) {
         saveMessages();
@@ -192,49 +167,6 @@ function sanitizeImageDataUrl(raw) {
     if (!validPrefix.test(trimmed)) return null;
     return trimmed;
 }
-
-// رفع فيديو خفيف (raw binary لتجنب اعتماد مكتبات خارجية)
-app.post('/upload-video', auth, (req, res) => {
-    const contentType = String(req.headers['content-type'] || '').toLowerCase();
-    let ext = null;
-    if (contentType.includes('video/webm')) ext = 'webm';
-    else if (contentType.includes('video/mp4')) ext = 'mp4';
-
-    if (!ext) {
-        return res.status(400).json({ error: 'Unsupported video format' });
-    }
-
-    const chunks = [];
-    let totalBytes = 0;
-    let aborted = false;
-
-    req.on('data', (chunk) => {
-        if (aborted) return;
-        totalBytes += chunk.length;
-        if (totalBytes > MAX_VIDEO_BYTES) {
-            aborted = true;
-            res.status(413).json({ error: 'Video too large' });
-            req.destroy();
-            return;
-        }
-        chunks.push(chunk);
-    });
-
-    req.on('end', () => {
-        if (aborted) return;
-        if (totalBytes < 256) {
-            return res.status(400).json({ error: 'Empty video' });
-        }
-        const fileName = crypto.randomBytes(12).toString('hex') + '.' + ext;
-        const filePath = path.join(UPLOAD_DIR, fileName);
-        try {
-            fs.writeFileSync(filePath, Buffer.concat(chunks));
-            res.json({ url: '/media/videos/' + fileName, sizeKB: Math.round(totalBytes / 1024) });
-        } catch (err) {
-            res.status(500).json({ error: 'Save failed' });
-        }
-    });
-});
 
 // الصفحة الرئيسية
 app.get('/', (req, res) => {
@@ -491,7 +423,7 @@ header {
 .msg.me .sender-name {
     color: #fae8ff;
 }
-.msg-img, .msg-video {
+.msg-img {
     display: block;
     max-width: 100%;
     width: auto;
@@ -503,7 +435,6 @@ header {
     cursor: pointer;
     border: 1px solid rgba(255, 255, 255, 0.25);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-    background: #07040e;
 }
 .msg-text {
     display: block;
@@ -570,7 +501,7 @@ header {
     margin-top: 6px;
     text-align: left;
 }
-#reply-bar, #media-preview-bar {
+#reply-bar, #img-preview-bar {
     display: none;
     justify-content: space-between;
     align-items: center;
@@ -594,23 +525,22 @@ header {
 #reply-preview b {
     color: #f472b6;
 }
-.media-thumb-wrap {
+.img-thumb-wrap {
     display: flex;
     align-items: center;
     gap: 10px;
     min-width: 0;
     flex: 1;
 }
-#media-draft-thumb {
+#img-draft-thumb {
     width: 44px;
     height: 44px;
     border-radius: 10px;
     object-fit: cover;
     border: 1px solid rgba(34, 211, 238, 0.55);
     flex-shrink: 0;
-    background: #07040e;
 }
-#media-draft-info {
+#img-draft-info {
     font-size: 12.5px;
     color: #e0f2fe;
     white-space: nowrap;
@@ -630,7 +560,7 @@ header {
 }
 #foot {
     display: flex;
-    gap: 8px;
+    gap: 9px;
     padding: 12px 14px;
     background: linear-gradient(180deg, #110820 0%, #090512 100%);
     border-top: 1px solid rgba(148, 163, 184, 0.16);
@@ -638,14 +568,14 @@ header {
     position: relative;
     z-index: 2;
 }
-.media-btn {
+#img-btn {
     border: 1.5px solid #22d3ee;
     border-radius: 16px;
     background: rgba(15, 23, 42, 0.85);
     color: #ffffff;
-    width: 44px;
+    width: 48px;
     height: 46px;
-    font-size: 17px;
+    font-size: 18px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -653,7 +583,7 @@ header {
     flex-shrink: 0;
     box-shadow: inset 0 0 10px rgba(34, 211, 238, 0.2), 0 0 12px rgba(34, 211, 238, 0.25);
 }
-.media-btn:active {
+#img-btn:active {
     transform: scale(0.96);
 }
 textarea {
@@ -693,10 +623,6 @@ textarea:focus {
     position: relative;
     box-shadow: 0 0 18px rgba(236, 72, 153, 0.55);
 }
-#send-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
 #send-btn::before {
     content: "🩷";
     position: absolute;
@@ -730,7 +656,7 @@ textarea:focus {
 #lightbox.open {
     display: flex;
 }
-#lightbox img, #lightbox video {
+#lightbox img {
     max-width: 96vw;
     max-height: 88vh;
     border-radius: 16px;
@@ -814,21 +740,31 @@ textarea:focus {
                 </radialGradient>
             </defs>
 
+            <!-- هالة دائرية ناعمة تتناسق مع شبكة الخلفية النيون -->
             <circle class="intro-heart-ring" cx="120" cy="108" r="78" stroke="url(#neonInnerStroke)" stroke-width="1.2" stroke-dasharray="6 8" opacity="0.55"/>
+
+            <!-- تعبئة القلب المتدرجة -->
             <path d="M120 184 C120 184 34 130 34 68 C34 40 56 23 82 23 C99 23 112 32 120 46 C128 32 141 23 158 23 C184 23 206 40 206 68 C206 130 120 184 120 184 Z" fill="url(#neonHeartCore)"/>
+
+            <!-- إطار القلب الخارجي النيون -->
             <path class="intro-heart-outer" d="M120 184 C120 184 34 130 34 68 C34 40 56 23 82 23 C99 23 112 32 120 46 C128 32 141 23 158 23 C184 23 206 40 206 68 C206 130 120 184 120 184 Z" stroke="url(#neonHeartStroke)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- إطار داخلي رفيع بلمسة سماوية/وردية -->
             <path class="intro-heart-inner" d="M120 166 C120 166 50 122 50 72 C50 50 67 37 88 37 C101 37 112 44 120 55 C128 44 139 37 152 37 C173 37 190 50 190 72 C190 122 120 166 120 166 Z" stroke="url(#neonInnerStroke)" stroke-width="1.4" opacity="0.72"/>
+
+            <!-- نجوم صغيرة متناثرة حول القلب -->
             <circle cx="42" cy="36" r="2.2" fill="#22d3ee" opacity="0.85"/>
             <circle cx="198" cy="38" r="2.4" fill="#f472b6" opacity="0.85"/>
             <circle cx="120" cy="14" r="2" fill="#e879f9" opacity="0.9"/>
+
+            <!-- الأحرف داخل القلب -->
             <text class="intro-heart-svg-text" x="120" y="99" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" stroke="#c026d3" stroke-width="0.7" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="bold" font-size="26" letter-spacing="1.6">♾️=A+L👩‍❤️‍👨</text>
         </svg>
     </div>
 </div>
 
 <div id="lightbox" onclick="closeLightbox()">
-    <img id="lightbox-img" alt="عرض الصورة" style="display:none">
-    <video id="lightbox-video" controls playsinline style="display:none" onclick="event.stopPropagation()"></video>
+    <img id="lightbox-img" alt="عرض الصورة">
 </div>
 
 <div id="auth-screen">
@@ -860,19 +796,17 @@ textarea:focus {
         <button class="small-cancel-btn" onclick="clearReply()">✕</button>
     </div>
 
-    <div id="media-preview-bar">
-        <div class="media-thumb-wrap">
-            <img id="media-draft-thumb" alt="معاينة">
-            <span id="media-draft-info">جاهز للإرسال</span>
+    <div id="img-preview-bar">
+        <div class="img-thumb-wrap">
+            <img id="img-draft-thumb" alt="معاينة">
+            <span id="img-draft-info">صورة جاهزة للإرسال</span>
         </div>
-        <button class="small-cancel-btn" onclick="clearDraftMedia()">✕</button>
+        <button class="small-cancel-btn" onclick="clearDraftImage()">✕</button>
     </div>
 
     <div id="foot">
         <input type="file" id="img-input" accept="image/jpeg,image/png,image/webp,image/jpg" style="display:none" onchange="handleImageSelect(event)">
-        <input type="file" id="vid-input" accept="video/mp4,video/webm" style="display:none" onchange="handleVideoSelect(event)">
-        <button class="media-btn" id="img-btn" type="button" title="إرسال صورة" onclick="pickingMedia = true; document.getElementById('img-input').click()">🖼️</button>
-        <button class="media-btn" id="vid-btn" type="button" title="فيديو (حتى 10 ثواني / 20MB)" onclick="pickingMedia = true; document.getElementById('vid-input').click()">🎬</button>
+        <button id="img-btn" type="button" title="إرسال صورة" onclick="pickingImage = true; document.getElementById('img-input').click()">🖼️</button>
         <textarea id="m" dir="auto" rows="1" maxlength="1000" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendText();}"></textarea>
         <button id="send-btn" onclick="sendText()">➤ إرسال</button>
     </div>
@@ -883,12 +817,9 @@ let name = '';
 let token = '';
 let lastData = '';
 let loading = false;
-let sending = false;
 let replyingTo = null;
 let draftImage = null;
-let draftVideoFile = null;
-let draftVideoMeta = null;
-let pickingMedia = false;
+let pickingImage = false;
 let blurLockTimer = null;
 let introTimer = null;
 let hideTimer = null;
@@ -897,44 +828,21 @@ const TWO_MINUTES_MS = 1 * 60 * 1000;
 const MAX_RAW_MB = 15;
 const MAX_SIDE = 900;
 const JPEG_QUALITY = 0.65;
-const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
-const MAX_VIDEO_SECONDS = 10;
 
 const box = document.getElementById('box');
 const introOverlay = document.getElementById('intro-heart-overlay');
 
-function openLightboxImage(src) {
+function openLightbox(src) {
     const lb = document.getElementById('lightbox');
     const lbImg = document.getElementById('lightbox-img');
-    const lbVid = document.getElementById('lightbox-video');
-    lbVid.pause();
-    lbVid.style.display = 'none';
-    lbVid.removeAttribute('src');
     lbImg.src = src;
-    lbImg.style.display = 'block';
-    lb.classList.add('open');
-}
-
-function openLightboxVideo(src) {
-    const lb = document.getElementById('lightbox');
-    const lbImg = document.getElementById('lightbox-img');
-    const lbVid = document.getElementById('lightbox-video');
-    lbImg.style.display = 'none';
-    lbImg.removeAttribute('src');
-    lbVid.src = src;
-    lbVid.style.display = 'block';
     lb.classList.add('open');
 }
 
 function closeLightbox() {
     const lb = document.getElementById('lightbox');
-    const lbVid = document.getElementById('lightbox-video');
-    lbVid.pause();
-    lbVid.removeAttribute('src');
-    lbVid.style.display = 'none';
-    document.getElementById('lightbox-img').removeAttribute('src');
-    document.getElementById('lightbox-img').style.display = 'none';
     lb.classList.remove('open');
+    document.getElementById('lightbox-img').removeAttribute('src');
 }
 
 function triggerHeartOnce() {
@@ -974,7 +882,7 @@ function stopHeartSchedule() {
 function setReply(msgObj) {
     const previewText = msgObj.text
         ? String(msgObj.text).slice(0, 80)
-        : (msgObj.video ? '🎬 فيديو' : (msgObj.image ? '📷 صورة' : ''));
+        : (msgObj.image ? '📷 صورة' : '');
     replyingTo = {
         name: msgObj.name,
         text: previewText
@@ -1003,19 +911,15 @@ function clearReply() {
     document.getElementById('reply-bar').style.display = 'none';
 }
 
-function clearDraftMedia() {
+function clearDraftImage() {
     draftImage = null;
-    draftVideoFile = null;
-    draftVideoMeta = null;
-    pickingMedia = false;
+    pickingImage = false;
     document.getElementById('img-input').value = '';
-    document.getElementById('vid-input').value = '';
-    const thumb = document.getElementById('media-draft-thumb');
-    thumb.removeAttribute('src');
-    thumb.style.display = 'none';
-    document.getElementById('media-preview-bar').style.display = 'none';
+    document.getElementById('img-draft-thumb').removeAttribute('src');
+    document.getElementById('img-preview-bar').style.display = 'none';
 }
 
+// ضغط الصورة قبل الإرسال لتجنب اللاك وبطء الشبكة
 function compressImageFile(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1052,7 +956,7 @@ function compressImageFile(file) {
 
 async function handleImageSelect(event) {
     const file = event.target.files && event.target.files[0];
-    pickingMedia = false;
+    pickingImage = false;
     if (!file) return;
 
     if (!file.type || !file.type.startsWith('image/')) {
@@ -1074,76 +978,13 @@ async function handleImageSelect(event) {
             event.target.value = '';
             return;
         }
-        draftVideoFile = null;
-        draftVideoMeta = null;
         draftImage = result.dataUrl;
-        const thumb = document.getElementById('media-draft-thumb');
-        thumb.src = draftImage;
-        thumb.style.display = 'block';
-        document.getElementById('media-draft-info').textContent = 'صورة مضغوطة (~' + result.approxKB + ' KB)';
-        document.getElementById('media-preview-bar').style.display = 'flex';
+        document.getElementById('img-draft-thumb').src = draftImage;
+        document.getElementById('img-draft-info').textContent = 'صورة مضغوطة (~' + result.approxKB + ' KB)';
+        document.getElementById('img-preview-bar').style.display = 'flex';
     } catch (e) {
         alert('تعذر تجهيز الصورة');
-        clearDraftMedia();
-    }
-}
-
-function inspectVideoDuration(file) {
-    return new Promise((resolve, reject) => {
-        const url = URL.createObjectURL(file);
-        const vid = document.createElement('video');
-        vid.preload = 'metadata';
-        vid.onloadedmetadata = () => {
-            const dur = vid.duration || 0;
-            URL.revokeObjectURL(url);
-            resolve(dur);
-        };
-        vid.onerror = () => {
-            URL.revokeObjectURL(url);
-            reject(new Error('Invalid video'));
-        };
-        vid.src = url;
-    });
-}
-
-async function handleVideoSelect(event) {
-    const file = event.target.files && event.target.files[0];
-    pickingMedia = false;
-    if (!file) return;
-
-    if (!['video/mp4', 'video/webm'].includes(file.type)) {
-        alert('يُقبل MP4 أو WebM فقط لتقليل الحجم');
-        event.target.value = '';
-        return;
-    }
-
-    if (file.size > MAX_VIDEO_BYTES) {
-        alert('الحد الأقصى للفيديو 20 MB');
-        event.target.value = '';
-        return;
-    }
-
-    try {
-        const duration = await inspectVideoDuration(file);
-        if (duration > MAX_VIDEO_SECONDS) {
-            alert('مدة الفيديو يجب أن تكون 10 ثوانٍ أو أقل');
-            event.target.value = '';
-            return;
-        }
-
-        draftImage = null;
-        draftVideoFile = file;
-        const sizeKB = Math.round(file.size / 1024);
-        draftVideoMeta = { sizeKB, duration: Math.round(duration) };
-
-        const thumb = document.getElementById('media-draft-thumb');
-        thumb.removeAttribute('src');
-        thumb.style.display = 'none';
-        document.getElementById('media-draft-info').textContent = '🎬 فيديو (' + sizeKB + ' KB • ' + Math.max(1, Math.round(duration)) + 's)';
-        document.getElementById('media-preview-bar').style.display = 'flex';
-    } catch (e) {
-        alert('تعذر قراءة الفيديو');
-        clearDraftMedia();
+        clearDraftImage();
     }
 }
 
@@ -1153,7 +994,7 @@ function attachSwipeReply(el, msgObj) {
     let swiping = false;
 
     el.addEventListener('touchstart', (e) => {
-        if (e.target.closest('.del-btn') || e.target.closest('.msg-img') || e.target.closest('.msg-video')) return;
+        if (e.target.closest('.del-btn') || e.target.closest('.msg-img')) return;
         if (e.touches.length !== 1) return;
         startX = e.touches[0].clientX;
         currentX = 0;
@@ -1208,14 +1049,14 @@ function lockScreen() {
     token = '';
     name = '';
     lastData = '';
-    pickingMedia = false;
+    pickingImage = false;
 
     const passInput = document.getElementById('pass-input');
     if (passInput) passInput.value = '';
 
     stopHeartSchedule();
     clearReply();
-    clearDraftMedia();
+    clearDraftImage();
     closeLightbox();
     box.replaceChildren();
     document.getElementById('online-count').textContent = '👥 متصلين: 0';
@@ -1280,9 +1121,10 @@ async function login() {
     }
 }
 
+// قفل فوري عند أي خروج أو تبديل تبويب أو تصغير أو فقدان تركيز
 function handleInstantExitGuard() {
     if (!token) return;
-    if (pickingMedia) return;
+    if (pickingImage) return;
     lockScreen();
 }
 
@@ -1295,10 +1137,10 @@ document.addEventListener('visibilitychange', function() {
 });
 
 window.addEventListener('blur', function() {
-    if (!token || pickingMedia) return;
+    if (!token || pickingImage) return;
     clearTimeout(blurLockTimer);
     blurLockTimer = setTimeout(() => {
-        if (token && !pickingMedia && !document.hasFocus()) {
+        if (token && !pickingImage && !document.hasFocus()) {
             lockScreen();
         }
     }, 120);
@@ -1413,23 +1255,9 @@ async function load() {
                     imgEl.alt = 'صورة مرسلة';
                     imgEl.onclick = (e) => {
                         e.stopPropagation();
-                        openLightboxImage(d.image);
+                        openLightbox(d.image);
                     };
                     msg.appendChild(imgEl);
-                }
-
-                if (d.video) {
-                    const vidEl = document.createElement('video');
-                    vidEl.className = 'msg-video';
-                    vidEl.src = d.video;
-                    vidEl.controls = true;
-                    vidEl.playsInline = true;
-                    vidEl.preload = 'metadata';
-                    vidEl.ondblclick = (e) => {
-                        e.stopPropagation();
-                        openLightboxVideo(d.video);
-                    };
-                    msg.appendChild(vidEl);
                 }
 
                 if (d.text) {
@@ -1461,39 +1289,25 @@ async function load() {
 setInterval(load, 2000);
 
 async function sendText() {
-    if (sending) return;
     const input = document.getElementById('m');
-    const sendBtn = document.getElementById('send-btn');
     const text = input.value.trim();
     const imageToSend = draftImage;
-    const videoToSend = draftVideoFile;
 
-    if (!text && !imageToSend && !videoToSend) return;
+    if (!text && !imageToSend) return;
 
-    sending = true;
-    sendBtn.disabled = true;
+    const payload = { text, name };
+    if (imageToSend) {
+        payload.image = imageToSend;
+    }
+    if (replyingTo) {
+        payload.replyTo = replyingTo;
+    }
+
+    input.value = '';
+    clearReply();
+    clearDraftImage();
 
     try {
-        let uploadedVideoUrl = null;
-        if (videoToSend) {
-            const upRes = await api('/upload-video', {
-                method: 'POST',
-                headers: { 'Content-Type': videoToSend.type },
-                body: videoToSend
-            });
-            const upData = await upRes.json();
-            uploadedVideoUrl = upData.url;
-        }
-
-        const payload = { text, name };
-        if (imageToSend) payload.image = imageToSend;
-        if (uploadedVideoUrl) payload.video = uploadedVideoUrl;
-        if (replyingTo) payload.replyTo = replyingTo;
-
-        input.value = '';
-        clearReply();
-        clearDraftMedia();
-
         await api('/send', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1501,10 +1315,7 @@ async function sendText() {
         });
         load();
     } catch (e) {
-        alert('تعذر إرسال الرسالة أو الفيديو');
-    } finally {
-        sending = false;
-        sendBtn.disabled = false;
+        alert('تعذر إرسال الرسالة');
     }
 }
 </script>
@@ -1524,18 +1335,7 @@ app.post('/send', auth, (req, res) => {
     const safeText = typeof req.body.text === 'string' ? req.body.text.trim().slice(0, 1000) : '';
     const safeImage = sanitizeImageDataUrl(req.body.image);
 
-    let safeVideo = null;
-    if (typeof req.body.video === 'string') {
-        const baseName = path.basename(req.body.video);
-        const expectedPath = '/media/videos/' + baseName;
-        if (req.body.video === expectedPath && /^[a-f0-9]+\.(mp4|webm)$/i.test(baseName)) {
-            if (fs.existsSync(path.join(UPLOAD_DIR, baseName))) {
-                safeVideo = expectedPath;
-            }
-        }
-    }
-
-    if (!safeText && !safeImage && !safeVideo) {
+    if (!safeText && !safeImage) {
         return res.status(400).json({ error: 'Empty message' });
     }
 
@@ -1557,7 +1357,6 @@ app.post('/send', auth, (req, res) => {
         name: senderName,
         text: safeText,
         image: safeImage,
-        video: safeVideo,
         replyTo: safeReply,
         timestamp: now,
         time: new Date(now).toLocaleTimeString('ar-IQ', {
@@ -1567,10 +1366,6 @@ app.post('/send', auth, (req, res) => {
     });
 
     if (messages.length > MAX_MESSAGES) {
-        const overflow = messages.slice(0, messages.length - MAX_MESSAGES);
-        overflow.forEach(m => {
-            if (m.video) deleteVideoFile(m.video);
-        });
         messages = messages.slice(-MAX_MESSAGES);
     }
 
@@ -1591,10 +1386,7 @@ app.delete('/delete/:id', auth, (req, res) => {
         return res.status(403).json({ error: 'Forbidden' });
     }
 
-    const removed = messages.splice(index, 1)[0];
-    if (removed && removed.video) {
-        deleteVideoFile(removed.video);
-    }
+    messages.splice(index, 1);
     saveMessages();
     res.json({ status: 'deleted' });
 });
