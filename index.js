@@ -13,7 +13,7 @@ const UPLOAD_DIR = path.join(__dirname, 'uploads', 'videos');
 const MAX_AGE = 24 * 60 * 60 * 1000;
 const MAX_MESSAGES = 25; // أقصى عدد للرسائل
 const MAX_IMAGE_BASE64_LEN = 900 * 1024; // حد أقصى آمن للصورة المضغوطة
-const MAX_VIDEO_BYTES = 2.5 * 1024 * 1024; // 2.5 MB حد أقصى للفيديو
+const MAX_VIDEO_BYTES = 100* 1024 * 1024; // 2.5 MB حد أقصى للفيديو
 const MAX_VIDEO_SECONDS = 10; // حد أقصى لمدة الفيديو
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
