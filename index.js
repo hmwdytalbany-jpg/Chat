@@ -13,7 +13,7 @@ const UPLOAD_DIR = path.join(__dirname, 'uploads', 'videos');
 const MAX_AGE = 24 * 60 * 60 * 1000;
 const MAX_MESSAGES = 25; // أقصى عدد للرسائل
 const MAX_IMAGE_BASE64_LEN = 900 * 1024; // حد أقصى آمن للصورة المضغوطة
-const MAX_VIDEO_BYTES = 100* 1024 * 1024; // 100MB حد أقصى للفيديو
+const MAX_VIDEO_BYTES = 20 * 1024 * 1024; // 20 MB حد أقصى للفيديو
 const MAX_VIDEO_SECONDS = 10; // حد أقصى لمدة الفيديو
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -872,7 +872,7 @@ textarea:focus {
         <input type="file" id="img-input" accept="image/jpeg,image/png,image/webp,image/jpg" style="display:none" onchange="handleImageSelect(event)">
         <input type="file" id="vid-input" accept="video/mp4,video/webm" style="display:none" onchange="handleVideoSelect(event)">
         <button class="media-btn" id="img-btn" type="button" title="إرسال صورة" onclick="pickingMedia = true; document.getElementById('img-input').click()">🖼️</button>
-        <button class="media-btn" id="vid-btn" type="button" title="فيديو خفيف (حتى 10 ثواني / 2.5MB)" onclick="pickingMedia = true; document.getElementById('vid-input').click()">🎬</button>
+        <button class="media-btn" id="vid-btn" type="button" title="فيديو (حتى 10 ثواني / 20MB)" onclick="pickingMedia = true; document.getElementById('vid-input').click()">🎬</button>
         <textarea id="m" dir="auto" rows="1" maxlength="1000" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendText();}"></textarea>
         <button id="send-btn" onclick="sendText()">➤ إرسال</button>
     </div>
@@ -897,7 +897,7 @@ const TWO_MINUTES_MS = 1 * 60 * 1000;
 const MAX_RAW_MB = 15;
 const MAX_SIDE = 900;
 const JPEG_QUALITY = 0.65;
-const MAX_VIDEO_BYTES = 2.5 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 const MAX_VIDEO_SECONDS = 10;
 
 const box = document.getElementById('box');
@@ -1118,7 +1118,7 @@ async function handleVideoSelect(event) {
     }
 
     if (file.size > MAX_VIDEO_BYTES) {
-        alert('الحد الأقصى للفيديو 2.5 MB حتى لا يستهلك مساحة');
+        alert('الحد الأقصى للفيديو 20 MB');
         event.target.value = '';
         return;
     }
@@ -1139,7 +1139,7 @@ async function handleVideoSelect(event) {
         const thumb = document.getElementById('media-draft-thumb');
         thumb.removeAttribute('src');
         thumb.style.display = 'none';
-        document.getElementById('media-draft-info').textContent = '🎬 فيديو خفيف (' + sizeKB + ' KB • ' + Math.max(1, Math.round(duration)) + 's)';
+        document.getElementById('media-draft-info').textContent = '🎬 فيديو (' + sizeKB + ' KB • ' + Math.max(1, Math.round(duration)) + 's)';
         document.getElementById('media-preview-bar').style.display = 'flex';
     } catch (e) {
         alert('تعذر قراءة الفيديو');
