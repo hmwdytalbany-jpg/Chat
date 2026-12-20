@@ -6,27 +6,28 @@ const path = require('path');
 const app = express();
 
 const PORT = process.env.PORT || 3000;
-const ROOM_PASSWORD = process.env.ROOM_PASSWORD || 'al'; // غيّر كلمة المرور إذا أردت
+const ROOM_PASSWORD = process.env.ROOM_PASSWORD || 'al';
 const DATA_FILE = path.join(__dirname, 'messages.json');
+const UPLOADS_DIR = path.join(__dirname, 'uploads');
 
 const MAX_AGE = 24 * 60 * 60 * 1000;
-const MAX_MESSAGES = 25; // أقصى عدد للرسائل
-const MAX_IMAGE_BASE64_LEN = 18 * 1024 * 1024; // حد أقصى آمن للصورة بجودتها الأصلية
+const MAX_MESSAGES = 25;
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB للصورة الأصلية
 
-app.use(express.json({ limit: '25mb' }));
+if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
+
+app.use(express.json({ limit: '1mb' }));
 app.use(express.text({ type: '*/*', limit: '64kb' }));
 
-// جلسات المستخدمين وتتبع المتواجدين أونلاين
 const sessions = new Map();
 const activeUsers = new Map();
 
-// تحميل الرسائل القديمة
 function loadMessages() {
     try {
         if (fs.existsSync(DATA_FILE)) {
-            const data = JSON.parse(
-                fs.readFileSync(DATA_FILE, 'utf8')
-            );
+            const data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
             return Array.isArray(data) ? data : [];
         }
     } catch (err) {
@@ -37,38 +38,43 @@ function loadMessages() {
 
 let messages = loadMessages();
 
-// حفظ الرسائل
 function saveMessages() {
     try {
-        fs.writeFileSync(
-            DATA_FILE,
-            JSON.stringify(messages, null, 2),
-            'utf8'
-        );
+        fs.writeFileSync(DATA_FILE, JSON.stringify(messages, null, 2), 'utf8');
     } catch (err) {
         console.log('Save error:', err.message);
     }
 }
 
-// حذف الرسائل بعد 24 ساعة
+function deleteUploadIfUnused(imageUrl) {
+    if (!imageUrl || typeof imageUrl !== 'string') return;
+    const match = imageUrl.match(/^\/uploads\/([a-f0-9]+\.(jpg|jpeg|png|webp|gif))$/i);
+    if (!match) return;
+    const fileName = match[1];
+    const stillUsed = messages.some(m => m.image === imageUrl);
+    if (!stillUsed) {
+        const filePath = path.join(UPLOADS_DIR, fileName);
+        fs.unlink(filePath, () => {});
+    }
+}
+
 function cleanMessages() {
     const now = Date.now();
     const oldLength = messages.length;
-
-    messages = messages.filter(msg =>
-        msg.timestamp &&
-        now - msg.timestamp < MAX_AGE
-    );
+    const removed = messages.filter(msg => !msg.timestamp || now - msg.timestamp >= MAX_AGE);
+    messages = messages.filter(msg => msg.timestamp && now - msg.timestamp < MAX_AGE);
 
     if (messages.length !== oldLength) {
         saveMessages();
+        for (const r of removed) {
+            deleteUploadIfUnused(r.image);
+        }
     }
 }
 
 cleanMessages();
 setInterval(cleanMessages, 60 * 1000);
 
-// تنظيف المستخدمين غير النشطين بسرعة
 setInterval(() => {
     const now = Date.now();
     for (let [token, lastActive] of activeUsers.entries()) {
@@ -78,7 +84,6 @@ setInterval(() => {
     }
 }, 2000);
 
-// إبطال جلسة المستخدم فوراً عند أي خروج
 function revokeToken(rawToken) {
     if (!rawToken || typeof rawToken !== 'string') return;
     const cleanToken = rawToken.startsWith('Bearer ') ? rawToken.slice(7).trim() : rawToken.trim();
@@ -87,30 +92,70 @@ function revokeToken(rawToken) {
     activeUsers.delete(cleanToken);
 }
 
-// التحقق من تسجيل الدخول
 function auth(req, res, next) {
     const token = req.headers.authorization;
-
     if (!token || !token.startsWith('Bearer ')) {
         return res.status(401).json({ error: 'Unauthorized' });
     }
-
     const cleanToken = token.slice(7);
     const session = sessions.get(cleanToken);
-
     if (!session || session.expires < Date.now()) {
         sessions.delete(cleanToken);
         activeUsers.delete(cleanToken);
         return res.status(401).json({ error: 'Session expired' });
     }
-
     activeUsers.set(cleanToken, Date.now());
     req.userName = session.name;
     req.userToken = cleanToken;
     next();
 }
 
-// تسجيل الدخول
+// خدمة الصور الأصلية فقط للمستخدمين المسجلين
+app.get('/uploads/:file', auth, (req, res) => {
+    const file = path.basename(req.params.file);
+    if (!/^[a-f0-9]+\.(jpg|jpeg|png|webp|gif)$/i.test(file)) {
+        return res.status(400).end();
+    }
+    const fullPath = path.join(UPLOADS_DIR, file);
+    if (!fs.existsSync(fullPath)) {
+        return res.status(404).end();
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.sendFile(fullPath);
+});
+
+// رفع الصورة الأصلية كملف خام بدون ضغط
+app.post(
+    '/upload',
+    auth,
+    express.raw({ type: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'], limit: '25mb' }),
+    (req, res) => {
+        if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+            return res.status(400).json({ error: 'Empty image' });
+        }
+        if (req.body.length > MAX_UPLOAD_BYTES) {
+            return res.status(413).json({ error: 'Image too large' });
+        }
+
+        const ct = String(req.headers['content-type'] || '').toLowerCase();
+        let ext = 'jpg';
+        if (ct.includes('png')) ext = 'png';
+        else if (ct.includes('webp')) ext = 'webp';
+        else if (ct.includes('gif')) ext = 'gif';
+        else if (ct.includes('jpeg') || ct.includes('jpg')) ext = 'jpg';
+
+        const fileName = crypto.randomBytes(12).toString('hex') + '.' + ext;
+        const fullPath = path.join(UPLOADS_DIR, fileName);
+
+        fs.writeFile(fullPath, req.body, (err) => {
+            if (err) {
+                return res.status(500).json({ error: 'Save failed' });
+            }
+            res.json({ url: '/uploads/' + fileName, size: req.body.length });
+        });
+    }
+);
+
 app.post('/login', (req, res) => {
     const body = typeof req.body === 'object' && req.body !== null ? req.body : {};
     const password = body.password;
@@ -119,24 +164,16 @@ app.post('/login', (req, res) => {
     if (password !== ROOM_PASSWORD) {
         return res.status(401).json({ error: 'Wrong password' });
     }
-
     if (!name || name.length > 20) {
         return res.status(400).json({ error: 'Invalid name' });
     }
 
     const token = crypto.randomBytes(32).toString('hex');
-
-    sessions.set(token, {
-        name,
-        expires: Date.now() + 24 * 60 * 60 * 1000
-    });
-
+    sessions.set(token, { name, expires: Date.now() + 24 * 60 * 60 * 1000 });
     activeUsers.set(token, Date.now());
-
     res.json({ token, name });
 });
 
-// إنهاء الجلسة فوراً عند الخروج من الصفحة أو التطبيق
 app.post('/logout', (req, res) => {
     let rawToken = req.headers.authorization || '';
     if (!rawToken && typeof req.body === 'string' && req.body.trim()) {
@@ -147,28 +184,15 @@ app.post('/logout', (req, res) => {
     } else if (!rawToken && typeof req.body === 'object' && req.body !== null && req.body.token) {
         rawToken = req.body.token;
     }
-
     revokeToken(rawToken);
     res.setHeader('Cache-Control', 'no-store');
     res.json({ status: 'locked' });
 });
 
-// عدد المتصلين
 app.get('/online', auth, (req, res) => {
     res.json({ count: activeUsers.size });
 });
 
-// التحقق من صحة صورة base64 الأصلية
-function sanitizeImageDataUrl(raw) {
-    if (typeof raw !== 'string') return null;
-    const trimmed = raw.trim();
-    if (!trimmed || trimmed.length > MAX_IMAGE_BASE64_LEN) return null;
-    const validPrefix = /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
-    if (!validPrefix.test(trimmed)) return null;
-    return trimmed;
-}
-
-// الصفحة الرئيسية
 app.get('/', (req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.setHeader('Pragma', 'no-cache');
@@ -180,7 +204,6 @@ app.get('/', (req, res) => {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>텐요요</title>
-
 <style>
 * { box-sizing: border-box; }
 body {
@@ -196,47 +219,19 @@ header {
     padding: 13px 18px;
     background: linear-gradient(180deg, #1a0c2e 0%, #0e071a 100%);
     border-bottom: 1px solid rgba(56, 189, 248, 0.25);
-    box-shadow: 0 4px 24px rgba(168, 85, 247, 0.18);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    position: relative;
-    z-index: 2;
 }
-.header-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-.status-dot {
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: #22c55e;
-    box-shadow: 0 0 10px rgba(34, 197, 94, 0.85);
-    flex-shrink: 0;
-}
-.title-text {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    line-height: 1.25;
-}
-.title-main {
-    color: #ffffff;
-    font-weight: 800;
-    font-size: 16px;
-}
-.title-sub {
-    color: #e879f9;
-    font-size: 12px;
-    font-weight: 600;
-}
+.header-title { display: flex; align-items: center; gap: 10px; }
+.status-dot { width: 11px; height: 11px; border-radius: 50%; background: #22c55e; }
+.title-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.25; }
+.title-main { color: #ffffff; font-weight: 800; font-size: 16px; }
+.title-sub { color: #e879f9; font-size: 12px; font-weight: 600; }
 #online-count {
     font-size: 12.5px;
     background: rgba(15, 23, 42, 0.75);
     border: 1.5px solid #22d3ee;
-    box-shadow: inset 0 0 12px rgba(34, 211, 238, 0.22), 0 0 14px rgba(34, 211, 238, 0.28);
     padding: 6px 14px;
     border-radius: 999px;
     color: #e0f2fe;
@@ -249,342 +244,84 @@ header {
     display: flex;
     flex-direction: column;
     gap: 18px;
-    position: relative;
-    background-color: #090612;
-    background-image:
-        radial-gradient(circle at 18% 22%, rgba(34, 211, 238, 0.12) 0%, transparent 38%),
-        radial-gradient(circle at 82% 35%, rgba(217, 70, 239, 0.14) 0%, transparent 42%),
-        radial-gradient(circle at 50% 80%, rgba(139, 92, 246, 0.12) 0%, transparent 45%),
-        linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23a855f7' stroke-opacity='0.14' stroke-width='1.5'%3E%3Cpath d='M36 44c0-7 11-7 11 0 0 6-11 12-11 12s-11-6-11-12z'/%3E%3Cpath d='M178 96c0-8 13-8 13 0 0 7-13 14-13 14s-13-7-13-14z'/%3E%3Cpath d='M62 176c0-6 9-6 9 0 0 5-9 10-9 10s-9-5-9-10z'/%3E%3C/g%3E%3Cg fill='%2338bdf8' fill-opacity='0.11'%3E%3Cellipse cx='124' cy='46' rx='4' ry='5.5'/%3E%3Cellipse cx='134' cy='43' rx='3.5' ry='5'/%3E%3Cellipse cx='142' cy='48' rx='3.5' ry='5'/%3E%3Cellipse cx='133' cy='55' rx='7' ry='5.5'/%3E%3C/g%3E%3C/svg%3E");
-    background-size: 100% 100%, 100% 100%, 100% 100%, 42px 42px, 42px 42px, 220px 220px;
-}
-#intro-heart-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 9998;
-    pointer-events: none;
-    user-select: none;
-    align-items: center;
-    justify-content: center;
-    background: radial-gradient(circle, rgba(16, 24, 54, 0.52) 0%, rgba(19, 8, 38, 0.24) 55%, transparent 78%);
-    backdrop-filter: blur(2px);
-    opacity: 0;
-    transition: opacity 0.6s ease;
-}
-#intro-heart-overlay.show {
-    display: flex;
-    opacity: 0.92;
-}
-#intro-heart-overlay.hide {
-    opacity: 0;
-}
-.intro-heart-stage {
-    position: relative;
-    width: min(88vw, 370px);
-    height: min(88vw, 370px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.intro-heart-stage svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    filter: drop-shadow(0 0 18px rgba(34, 211, 238, 0.45)) drop-shadow(0 0 32px rgba(232, 121, 249, 0.55));
-}
-.intro-heart-outer {
-    stroke-dasharray: 640;
-    stroke-dashoffset: 640;
-}
-.intro-heart-inner {
-    stroke-dasharray: 520;
-    stroke-dashoffset: 520;
-}
-.intro-heart-ring {
-    stroke-dasharray: 460;
-    stroke-dashoffset: 460;
-}
-.intro-heart-svg-text {
-    opacity: 0;
-    transform-box: fill-box;
-    transform-origin: center;
-}
-#intro-heart-overlay.play .intro-heart-outer {
-    animation: drawNeonHeart 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-#intro-heart-overlay.play .intro-heart-inner {
-    animation: drawNeonHeartInner 1.25s 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-#intro-heart-overlay.play .intro-heart-ring {
-    animation: drawHaloRing 1.4s 0.15s ease-out forwards;
-}
-#intro-heart-overlay.play .intro-heart-svg-text {
-    animation: revealHeartMonogram 3.1s ease forwards;
-}
-@keyframes drawNeonHeart {
-    0% { stroke-dashoffset: 640; }
-    100% { stroke-dashoffset: 0; }
-}
-@keyframes drawNeonHeartInner {
-    0% { stroke-dashoffset: 520; }
-    100% { stroke-dashoffset: 0; }
-}
-@keyframes drawHaloRing {
-    0% { stroke-dashoffset: 460; opacity: 0.2; }
-    100% { stroke-dashoffset: 0; opacity: 0.65; }
-}
-@keyframes revealHeartMonogram {
-    0% { opacity: 0; transform: scale(0.82) translateY(4px); }
-    24% { opacity: 0; transform: scale(0.88) translateY(3px); }
-    46% { opacity: 1; transform: scale(1.05) translateY(0); }
-    82% { opacity: 1; transform: scale(1) translateY(0); }
-    100% { opacity: 0; transform: scale(0.95) translateY(-2px); }
-}
-@keyframes floatHeart {
-    0%, 100% { transform: translateY(0px) scale(1); }
-    50% { transform: translateY(-4px) scale(1.12); }
+    background: #090612;
 }
 .msg {
     background: linear-gradient(155deg, rgba(30, 58, 138, 0.58) 0%, rgba(39, 24, 82, 0.86) 100%);
     border: 1.5px solid #22d3ee;
-    box-shadow:
-        inset 0 0 14px rgba(34, 211, 238, 0.22),
-        0 0 18px rgba(34, 211, 238, 0.26);
     padding: 13px 15px;
     border-radius: 18px;
     max-width: 82%;
     min-width: 120px;
     align-self: flex-end;
     overflow-wrap: anywhere;
-    transition: transform 0.15s ease;
-    touch-action: pan-y;
-    user-select: none;
-    position: relative;
-    z-index: 1;
-}
-.msg::before {
-    content: "🩵✨";
-    position: absolute;
-    top: -11px;
-    right: -8px;
-    font-size: 13px;
-    animation: floatHeart 2.8s ease-in-out infinite;
-    filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.8));
-}
-.msg::after {
-    content: "🩷";
-    position: absolute;
-    bottom: -9px;
-    left: 10px;
-    font-size: 12px;
-    opacity: 0.9;
-    filter: drop-shadow(0 0 6px rgba(244, 114, 182, 0.75));
 }
 .msg.me {
     align-self: flex-start;
     background: linear-gradient(155deg, rgba(162, 28, 175, 0.52) 0%, rgba(112, 26, 117, 0.78) 100%);
     border: 1.5px solid #e879f9;
-    box-shadow:
-        inset 0 0 16px rgba(232, 121, 249, 0.25),
-        0 0 20px rgba(217, 70, 239, 0.34);
 }
-.msg.me::before {
-    content: "💖✨";
-    right: auto;
-    left: -9px;
-    top: -12px;
-    font-size: 14px;
-    animation: floatHeart 2.4s ease-in-out infinite;
-    filter: drop-shadow(0 0 10px rgba(244, 114, 182, 0.9));
-}
-.msg.me::after {
-    content: "💘";
-    left: auto;
-    right: 12px;
-    bottom: -9px;
-    font-size: 12px;
-    filter: drop-shadow(0 0 7px rgba(232, 121, 249, 0.85));
-}
-.msg-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 5px;
-}
-.sender-name {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: #bae6fd;
-}
-.msg.me .sender-name {
-    color: #fae8ff;
-}
+.msg-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 5px; }
+.sender-name { font-size: 12.5px; font-weight: 700; color: #bae6fd; }
 .msg-img {
     display: block;
     max-width: 100%;
-    width: auto;
-    max-height: 280px;
+    max-height: 300px;
     border-radius: 14px;
     margin-top: 6px;
-    margin-bottom: 4px;
     object-fit: contain;
     cursor: pointer;
     border: 1px solid rgba(255, 255, 255, 0.25);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
-.msg-text {
-    display: block;
-    font-size: 15.5px;
-    line-height: 1.5;
-    white-space: pre-wrap;
-    color: #ffffff;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-    margin-top: 4px;
-}
+.msg-text { font-size: 15.5px; line-height: 1.5; white-space: pre-wrap; color: #ffffff; margin-top: 4px; }
 .reply-box {
     background: rgba(15, 10, 32, 0.56);
     border-right: 3px solid #f472b6;
-    border-top: 1px solid rgba(255, 255, 255, 0.16);
     padding: 7px 10px;
     border-radius: 10px;
     margin-bottom: 8px;
     font-size: 12.5px;
-    color: #fdf2f8;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-.reply-head {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    color: #fbcfe8;
-    font-weight: 700;
-    font-size: 12px;
-}
-.reply-snippet {
-    color: #ffffff;
-    white-space: pre-wrap;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
 }
 .del-btn {
     background: #f1f5f9;
     color: #334155;
-    border: 1px solid rgba(255, 255, 255, 0.5);
+    border: none;
     border-radius: 8px;
     padding: 3px 7px;
     font-size: 12px;
     cursor: pointer;
-    height: auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-    transition: transform 0.15s ease, background 0.15s ease;
 }
-.del-btn:hover {
-    background: #fee2e2;
-    color: #dc2626;
-    transform: scale(1.06);
-}
-.time {
-    display: block;
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.85);
-    margin-top: 6px;
-    text-align: left;
-}
+.time { display: block; font-size: 11px; color: rgba(255,255,255,0.85); margin-top: 6px; text-align: left; }
 #reply-bar, #img-preview-bar {
     display: none;
     justify-content: space-between;
     align-items: center;
     background: #140b24;
     border-top: 1px solid rgba(34, 211, 238, 0.3);
-    border-right: 4px solid #e879f9;
     padding: 9px 14px;
     gap: 10px;
     font-size: 13px;
-    position: relative;
-    z-index: 2;
 }
-#reply-preview {
-    min-width: 0;
-    flex: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: #fce7f3;
-}
-#reply-preview b {
-    color: #f472b6;
-}
-.img-thumb-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    flex: 1;
-}
-#img-draft-thumb {
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
-    object-fit: cover;
-    border: 1px solid rgba(34, 211, 238, 0.55);
-    flex-shrink: 0;
-}
-#img-draft-info {
-    font-size: 12.5px;
-    color: #e0f2fe;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.small-cancel-btn {
-    background: #271342;
-    color: #ffffff;
-    border: 1px solid rgba(232, 121, 249, 0.4);
-    border-radius: 8px;
-    padding: 5px 10px;
-    height: auto;
-    font-size: 12px;
-    cursor: pointer;
-    flex-shrink: 0;
-}
+.img-thumb-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+#img-draft-thumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+.small-cancel-btn { background: #271342; color: #fff; border: none; border-radius: 8px; padding: 5px 10px; cursor: pointer; }
 #foot {
     display: flex;
     gap: 9px;
     padding: 12px 14px;
-    background: linear-gradient(180deg, #110820 0%, #090512 100%);
+    background: #090512;
     border-top: 1px solid rgba(148, 163, 184, 0.16);
     align-items: center;
-    position: relative;
-    z-index: 2;
 }
 #img-btn {
     border: 1.5px solid #22d3ee;
     border-radius: 16px;
     background: rgba(15, 23, 42, 0.85);
-    color: #ffffff;
+    color: #fff;
     width: 48px;
     height: 46px;
     font-size: 18px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     cursor: pointer;
-    flex-shrink: 0;
-    box-shadow: inset 0 0 10px rgba(34, 211, 238, 0.2), 0 0 12px rgba(34, 211, 238, 0.25);
-}
-#img-btn:active {
-    transform: scale(0.96);
 }
 textarea {
     min-width: 0;
@@ -593,81 +330,38 @@ textarea {
     border-radius: 999px;
     border: 1.5px solid #22d3ee;
     background: rgba(15, 23, 42, 0.72);
-    box-shadow: inset 0 0 12px rgba(34, 211, 238, 0.16), 0 0 12px rgba(34, 211, 238, 0.18);
-    color: #ffffff;
+    color: #fff;
     font-size: 15px;
     resize: none;
     max-height: 120px;
-    font-family: inherit;
-    line-height: 1.35;
     outline: none;
-}
-textarea:focus {
-    border-color: #e879f9;
-    box-shadow: 0 0 16px rgba(232, 121, 249, 0.35);
 }
 #send-btn {
     border: 1.5px solid #f5d0fe;
     border-radius: 999px;
     background: linear-gradient(135deg, #ec4899 0%, #c026d3 100%);
-    color: #ffffff;
+    color: #fff;
     padding: 0 16px;
-    font-size: 14px;
+    height: 46px;
     font-weight: 700;
     cursor: pointer;
-    height: 46px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-    position: relative;
-    box-shadow: 0 0 18px rgba(236, 72, 153, 0.55);
-}
-#send-btn::before {
-    content: "🩷";
-    position: absolute;
-    top: -10px;
-    left: 2px;
-    font-size: 12px;
-    animation: floatHeart 2.2s ease-in-out infinite;
-    filter: drop-shadow(0 0 6px rgba(244, 114, 182, 0.9));
-}
-#send-btn::after {
-    content: "✨";
-    position: absolute;
-    bottom: -9px;
-    right: 6px;
-    font-size: 11px;
-    filter: drop-shadow(0 0 6px rgba(251, 207, 232, 0.9));
-}
-#send-btn:active {
-    transform: scale(0.97);
 }
 #lightbox {
     display: none;
     position: fixed;
     inset: 0;
     z-index: 100000;
-    background: rgba(8, 4, 14, 0.92);
+    background: rgba(8, 4, 14, 0.94);
     align-items: center;
     justify-content: center;
     padding: 18px;
 }
-#lightbox.open {
-    display: flex;
-}
-#lightbox img {
-    max-width: 96vw;
-    max-height: 88vh;
-    border-radius: 16px;
-    border: 1px solid rgba(34, 211, 238, 0.45);
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.7);
-}
-
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 96vw; max-height: 90vh; border-radius: 12px; }
 #auth-screen {
     position: fixed;
     inset: 0;
-    background: radial-gradient(circle at top, #1d0c36 0%, #090612 72%);
+    background: #090612;
     z-index: 99999;
     display: flex;
     justify-content: center;
@@ -676,7 +370,6 @@ textarea:focus {
 .auth-card {
     background: rgba(20, 10, 36, 0.95);
     border: 1.5px solid rgba(34, 211, 238, 0.45);
-    box-shadow: 0 0 28px rgba(168, 85, 247, 0.25);
     width: 90%;
     max-width: 350px;
     padding: 25px;
@@ -686,81 +379,26 @@ textarea:focus {
     gap: 15px;
     text-align: center;
 }
-.auth-card input {
+.auth-card input, .auth-card button {
     width: 100%;
-    flex: none;
-    text-align: center;
     padding: 12px;
     border-radius: 12px;
-    border: 1px solid rgba(34, 211, 238, 0.35);
-    background: #0d0718;
-    color: white;
-    font-size: 16px;
-}
-.auth-card button {
-    border: 1px solid #f5d0fe;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #ec4899 0%, #c026d3 100%);
-    color: white;
-    padding: 12px;
     font-size: 15px;
-    font-weight: bold;
-    cursor: pointer;
-    height: 48px;
-    box-shadow: 0 0 16px rgba(236, 72, 153, 0.45);
 }
-
-#chat-container {
-    display: none;
-    flex-direction: column;
-    height: 100dvh;
-}
+.auth-card input { border: 1px solid rgba(34, 211, 238, 0.35); background: #0d0718; color: #fff; text-align: center; }
+.auth-card button { border: none; background: #ec4899; color: #fff; font-weight: bold; cursor: pointer; }
+#chat-container { display: none; flex-direction: column; height: 100dvh; }
 </style>
 </head>
-
 <body>
 
-<div id="intro-heart-overlay" aria-hidden="true">
-    <div class="intro-heart-stage">
-        <svg viewBox="0 0 240 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-                <linearGradient id="neonHeartStroke" x1="25" y1="20" x2="215" y2="195" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#22d3ee"/>
-                    <stop offset="52%" stop-color="#f472b6"/>
-                    <stop offset="100%" stop-color="#c084fc"/>
-                </linearGradient>
-                <linearGradient id="neonInnerStroke" x1="55" y1="45" x2="185" y2="170" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#a5f3fc"/>
-                    <stop offset="100%" stop-color="#f5d0fe"/>
-                </linearGradient>
-                <radialGradient id="neonHeartCore" cx="50%" cy="46%" r="55%">
-                    <stop offset="0%" stop-color="rgba(232, 121, 249, 0.24)"/>
-                    <stop offset="60%" stop-color="rgba(34, 211, 238, 0.10)"/>
-                    <stop offset="100%" stop-color="rgba(15, 10, 32, 0.02)"/>
-                </radialGradient>
-            </defs>
-
-            <circle class="intro-heart-ring" cx="120" cy="108" r="78" stroke="url(#neonInnerStroke)" stroke-width="1.2" stroke-dasharray="6 8" opacity="0.55"/>
-            <path d="M120 184 C120 184 34 130 34 68 C34 40 56 23 82 23 C99 23 112 32 120 46 C128 32 141 23 158 23 C184 23 206 40 206 68 C206 130 120 184 120 184 Z" fill="url(#neonHeartCore)"/>
-            <path class="intro-heart-outer" d="M120 184 C120 184 34 130 34 68 C34 40 56 23 82 23 C99 23 112 32 120 46 C128 32 141 23 158 23 C184 23 206 40 206 68 C206 130 120 184 120 184 Z" stroke="url(#neonHeartStroke)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <path class="intro-heart-inner" d="M120 166 C120 166 50 122 50 72 C50 50 67 37 88 37 C101 37 112 44 120 55 C128 44 139 37 152 37 C173 37 190 50 190 72 C190 122 120 166 120 166 Z" stroke="url(#neonInnerStroke)" stroke-width="1.4" opacity="0.72"/>
-            <circle cx="42" cy="36" r="2.2" fill="#22d3ee" opacity="0.85"/>
-            <circle cx="198" cy="38" r="2.4" fill="#f472b6" opacity="0.85"/>
-            <circle cx="120" cy="14" r="2" fill="#e879f9" opacity="0.9"/>
-            <text class="intro-heart-svg-text" x="120" y="99" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" stroke="#c026d3" stroke-width="0.7" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="bold" font-size="26" letter-spacing="1.6">♾️=A+L👩‍❤️‍👨</text>
-        </svg>
-    </div>
-</div>
-
-<div id="lightbox" onclick="closeLightbox()">
-    <img id="lightbox-img" alt="عرض الصورة">
-</div>
+<div id="lightbox" onclick="closeLightbox()"><img id="lightbox-img" alt="عرض الصورة"></div>
 
 <div id="auth-screen">
     <div class="auth-card">
         <h3>🎁🎉 상품은 여기에서</h3>
-        <input id="pass-input" type="password" placeholder="비밀번호 " autocomplete="off">
-        <input id="name-input" type="text" maxlength="20" placeholder="여권 " autocomplete="off">
+        <input id="pass-input" type="password" placeholder="비밀번호" autocomplete="off">
+        <input id="name-input" type="text" maxlength="20" placeholder="여권" autocomplete="off">
         <button onclick="login()">Enter</button>
         <p id="error" style="color: #ef4444; margin:0;"></p>
     </div>
@@ -788,14 +426,14 @@ textarea:focus {
     <div id="img-preview-bar">
         <div class="img-thumb-wrap">
             <img id="img-draft-thumb" alt="معاينة">
-            <span id="img-draft-info">صورة جاهزة للإرسال</span>
+            <span id="img-draft-info">ملف أصلي جاهز للإرسال</span>
         </div>
         <button class="small-cancel-btn" onclick="clearDraftImage()">✕</button>
     </div>
 
     <div id="foot">
         <input type="file" id="img-input" accept="image/jpeg,image/png,image/webp,image/gif,image/jpg" style="display:none" onchange="handleImageSelect(event)">
-        <button id="img-btn" type="button" title="إرسال صورة" onclick="pickingImage = true; document.getElementById('img-input').click()">🖼️</button>
+        <button id="img-btn" type="button" onclick="pickingImage = true; document.getElementById('img-input').click()">🖼️</button>
         <textarea id="m" dir="auto" rows="1" maxlength="1000" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendText();}"></textarea>
         <button id="send-btn" onclick="sendText()">➤ إرسال</button>
     </div>
@@ -807,17 +445,14 @@ let token = '';
 let lastData = '';
 let loading = false;
 let replyingTo = null;
-let draftImage = null;
+let draftFile = null;
+let draftPreviewUrl = '';
 let pickingImage = false;
 let blurLockTimer = null;
-let introTimer = null;
-let hideTimer = null;
-let repeatEveryTwoMinTimer = null;
-const TWO_MINUTES_MS = 1 * 60 * 1000;
-const MAX_RAW_MB = 12;
+const MAX_RAW_MB = 25;
 
 const box = document.getElementById('box');
-const introOverlay = document.getElementById('intro-heart-overlay');
+const blobCache = new Map();
 
 function openLightbox(src) {
     const lb = document.getElementById('lightbox');
@@ -827,201 +462,85 @@ function openLightbox(src) {
 }
 
 function closeLightbox() {
-    const lb = document.getElementById('lightbox');
-    lb.classList.remove('open');
+    document.getElementById('lightbox').classList.remove('open');
     document.getElementById('lightbox-img').removeAttribute('src');
 }
 
-function triggerHeartOnce() {
-    clearTimeout(introTimer);
-    clearTimeout(hideTimer);
-
-    introOverlay.classList.remove('show', 'hide', 'play');
-    void introOverlay.offsetWidth;
-    introOverlay.classList.add('show', 'play');
-
-    introTimer = setTimeout(() => {
-        introOverlay.classList.add('hide');
-        hideTimer = setTimeout(() => {
-            introOverlay.classList.remove('show', 'hide', 'play');
-        }, 600);
-    }, 3000);
-}
-
-function startHeartSchedule() {
-    clearInterval(repeatEveryTwoMinTimer);
-    triggerHeartOnce();
-    repeatEveryTwoMinTimer = setInterval(() => {
-        if (token && !document.hidden) {
-            triggerHeartOnce();
-        }
-    }, TWO_MINUTES_MS);
-}
-
-function stopHeartSchedule() {
-    clearTimeout(introTimer);
-    clearTimeout(hideTimer);
-    clearInterval(repeatEveryTwoMinTimer);
-    repeatEveryTwoMinTimer = null;
-    introOverlay.classList.remove('show', 'hide', 'play');
-}
-
 function setReply(msgObj) {
-    const previewText = msgObj.text
-        ? String(msgObj.text).slice(0, 80)
-        : (msgObj.image ? '📷 صورة' : '');
-    replyingTo = {
-        name: msgObj.name,
-        text: previewText
-    };
+    const previewText = msgObj.text ? String(msgObj.text).slice(0, 80) : (msgObj.image ? '📷 صورة' : '');
+    replyingTo = { name: msgObj.name, text: previewText };
     const preview = document.getElementById('reply-preview');
-    preview.replaceChildren();
-
-    const label = document.createElement('span');
-    label.textContent = '↩ رد على ';
-    const who = document.createElement('b');
-    who.textContent = replyingTo.name;
-    const snip = document.createElement('span');
-    snip.textContent = ': ' + replyingTo.text;
-
-    preview.appendChild(label);
-    preview.appendChild(who);
-    preview.appendChild(snip);
-
+    preview.textContent = '↩ رد على ' + replyingTo.name + ': ' + replyingTo.text;
     document.getElementById('reply-bar').style.display = 'flex';
     document.getElementById('m').focus();
 }
 
 function clearReply() {
     replyingTo = null;
-    document.getElementById('reply-preview').replaceChildren();
+    document.getElementById('reply-preview').textContent = '';
     document.getElementById('reply-bar').style.display = 'none';
 }
 
 function clearDraftImage() {
-    draftImage = null;
+    draftFile = null;
     pickingImage = false;
+    if (draftPreviewUrl) {
+        URL.revokeObjectURL(draftPreviewUrl);
+        draftPreviewUrl = '';
+    }
     document.getElementById('img-input').value = '';
     document.getElementById('img-draft-thumb').removeAttribute('src');
     document.getElementById('img-preview-bar').style.display = 'none';
 }
 
-// قراءة الصورة بجودتها الأصلية بدون أي ضغط أو تحويل
-function readOriginalImageFile(file) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error('Read failed'));
-        reader.onload = () => {
-            const dataUrl = String(reader.result || '');
-            const approxMB = (file.size / (1024 * 1024)).toFixed(2);
-            resolve({ dataUrl, approxMB });
-        };
-        reader.readAsDataURL(file);
-    });
-}
-
-async function handleImageSelect(event) {
+function handleImageSelect(event) {
     const file = event.target.files && event.target.files[0];
     pickingImage = false;
     if (!file) return;
 
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
-    if (!allowedTypes.includes(file.type)) {
+    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+    if (!allowed.includes(file.type)) {
         alert('الصيغ المدعومة: JPG, PNG, WEBP, GIF');
         event.target.value = '';
         return;
     }
-
     if (file.size > MAX_RAW_MB * 1024 * 1024) {
-        alert('حجم الصورة يتجاوز الحد المسموح (' + MAX_RAW_MB + ' MB)');
+        alert('حجم الصورة أكبر من ' + MAX_RAW_MB + ' MB');
         event.target.value = '';
         return;
     }
 
-    try {
-        const result = await readOriginalImageFile(file);
-        if (result.dataUrl.length > 17.5 * 1024 * 1024) {
-            alert('حجم الصورة كبير جداً بعد الترميز');
-            event.target.value = '';
-            return;
-        }
-        draftImage = result.dataUrl;
-        document.getElementById('img-draft-thumb').src = draftImage;
-        document.getElementById('img-draft-info').textContent = 'جودة أصلية (~' + result.approxMB + ' MB)';
-        document.getElementById('img-preview-bar').style.display = 'flex';
-    } catch (e) {
-        alert('تعذر قراءة الصورة');
-        clearDraftImage();
-    }
-}
+    if (draftPreviewUrl) URL.revokeObjectURL(draftPreviewUrl);
+    draftFile = file;
+    draftPreviewUrl = URL.createObjectURL(file);
 
-function attachSwipeReply(el, msgObj) {
-    let startX = 0;
-    let currentX = 0;
-    let swiping = false;
-
-    el.addEventListener('touchstart', (e) => {
-        if (e.target.closest('.del-btn') || e.target.closest('.msg-img')) return;
-        if (e.touches.length !== 1) return;
-        startX = e.touches[0].clientX;
-        currentX = 0;
-        swiping = true;
-    }, { passive: true });
-
-    el.addEventListener('touchmove', (e) => {
-        if (!swiping) return;
-        const dx = e.touches[0].clientX - startX;
-        if (Math.abs(dx) > 12) {
-            currentX = Math.max(-70, Math.min(70, dx));
-            el.style.transform = 'translateX(' + currentX + 'px)';
-        }
-    }, { passive: true });
-
-    el.addEventListener('touchend', () => {
-        if (!swiping) return;
-        swiping = false;
-        el.style.transform = '';
-        if (Math.abs(currentX) >= 45) {
-            setReply(msgObj);
-        }
-        currentX = 0;
-    });
+    const mb = (file.size / (1024 * 1024)).toFixed(2);
+    document.getElementById('img-draft-thumb').src = draftPreviewUrl;
+    document.getElementById('img-draft-info').textContent = 'ملف أصلي بدون ضغط (' + mb + ' MB)';
+    document.getElementById('img-preview-bar').style.display = 'flex';
 }
 
 function notifyServerLock(activeToken) {
     if (!activeToken) return;
-    try {
-        fetch('/logout', {
-            method: 'POST',
-            headers: {
-                'Authorization': 'Bearer ' + activeToken,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ token: activeToken }),
-            keepalive: true
-        }).catch(() => {});
-    } catch (_) {}
+    fetch('/logout', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + activeToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: activeToken }),
+        keepalive: true
+    }).catch(() => {});
 }
 
 function lockScreen() {
     clearTimeout(blurLockTimer);
-    blurLockTimer = null;
-
     const currentToken = token;
-    sessionStorage.removeItem('chatToken');
-    sessionStorage.removeItem('chatName');
-    localStorage.removeItem('chatToken');
-    localStorage.removeItem('chatName');
-
     token = '';
     name = '';
     lastData = '';
     pickingImage = false;
 
-    const passInput = document.getElementById('pass-input');
-    if (passInput) passInput.value = '';
+    for (const url of blobCache.values()) URL.revokeObjectURL(url);
+    blobCache.clear();
 
-    stopHeartSchedule();
     clearReply();
     clearDraftImage();
     closeLightbox();
@@ -1030,16 +549,13 @@ function lockScreen() {
     document.getElementById('chat-container').style.display = 'none';
     document.getElementById('auth-screen').style.display = 'flex';
 
-    if (currentToken) {
-        notifyServerLock(currentToken);
-    }
+    if (currentToken) notifyServerLock(currentToken);
 }
-
 lockScreen();
 
 async function api(url, options = {}) {
     if (!token) throw new Error('Locked');
-    options.headers = { ...options.headers, Authorization: 'Bearer ' + token };
+    options.headers = { ...(options.headers || {}), Authorization: 'Bearer ' + token };
     const response = await fetch(url, options);
     if (response.status === 401) {
         lockScreen();
@@ -1062,86 +578,50 @@ async function login() {
     }
 
     try {
-        const response = await fetch('/login', {
+        const res = await fetch('/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ password, name: enteredName })
         });
-        const data = await response.json();
-        if (!response.ok) {
+        const data = await res.json();
+        if (!res.ok) {
             error.textContent = 'كلمة المرور غير صحيحة';
             return;
         }
         passInput.value = '';
         token = data.token;
         name = data.name;
-
         document.getElementById('auth-screen').style.display = 'none';
         document.getElementById('chat-container').style.display = 'flex';
-
-        startHeartSchedule();
-
         lastData = '';
         load();
-    } catch (e) {
+    } catch (_) {
         error.textContent = 'تعذر الاتصال بالسيرفر';
     }
 }
 
-function handleInstantExitGuard() {
-    if (!token) return;
-    if (pickingImage) return;
-    lockScreen();
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && token && !pickingImage) lockScreen();
+});
+window.addEventListener('pagehide', () => {
+    if (token && !pickingImage) lockScreen();
+});
+
+async function fetchAuthImageBlobUrl(uploadPath) {
+    if (blobCache.has(uploadPath)) return blobCache.get(uploadPath);
+    const res = await api(uploadPath, { cache: 'no-store' });
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    blobCache.set(uploadPath, url);
+    return url;
 }
-
-document.addEventListener('visibilitychange', function() {
-    if (document.hidden) {
-        handleInstantExitGuard();
-    } else if (!token) {
-        lockScreen();
-    }
-});
-
-window.addEventListener('blur', function() {
-    if (!token || pickingImage) return;
-    clearTimeout(blurLockTimer);
-    blurLockTimer = setTimeout(() => {
-        if (token && !pickingImage && !document.hasFocus()) {
-            lockScreen();
-        }
-    }, 120);
-});
-
-window.addEventListener('focus', function() {
-    clearTimeout(blurLockTimer);
-    blurLockTimer = null;
-    if (!token) {
-        lockScreen();
-    }
-});
-
-window.addEventListener('pagehide', function() {
-    handleInstantExitGuard();
-});
-
-window.addEventListener('pageshow', function(event) {
-    if (event.persisted || !token) {
-        lockScreen();
-    }
-});
-
-window.addEventListener('freeze', function() {
-    handleInstantExitGuard();
-});
 
 async function deleteMsg(id) {
     try {
-        await api('/delete/' + encodeURIComponent(id), {
-            method: 'DELETE'
-        });
+        await api('/delete/' + encodeURIComponent(id), { method: 'DELETE' });
         lastData = '';
         load();
-    } catch (e) {
+    } catch (_) {
         alert('تعذر حذف الرسالة');
     }
 }
@@ -1154,23 +634,19 @@ async function load() {
             api('/messages', { cache: 'no-store' }),
             api('/online', { cache: 'no-store' })
         ]);
-
         if (!token) return;
-
         const data = await msgRes.json();
         const onlineData = await onlineRes.json();
-
         if (!token) return;
 
         document.getElementById('online-count').textContent = '👥 متصلين: ' + onlineData.count;
-
         const snapshot = JSON.stringify(data);
         if (snapshot !== lastData) {
             const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
             lastData = snapshot;
             box.replaceChildren();
 
-            data.forEach(d => {
+            for (const d of data) {
                 const isMe = d.name === name;
                 const msg = document.createElement('div');
                 msg.className = 'msg' + (isMe ? ' me' : '');
@@ -1178,24 +654,12 @@ async function load() {
                 if (d.replyTo && d.replyTo.name) {
                     const rBox = document.createElement('div');
                     rBox.className = 'reply-box';
-
-                    const rHead = document.createElement('div');
-                    rHead.className = 'reply-head';
-                    rHead.textContent = '↩ رد على ' + d.replyTo.name;
-
-                    const rTxt = document.createElement('div');
-                    rTxt.className = 'reply-snippet';
-                    rTxt.setAttribute('dir', 'auto');
-                    rTxt.textContent = d.replyTo.text || '';
-
-                    rBox.appendChild(rHead);
-                    rBox.appendChild(rTxt);
+                    rBox.textContent = '↩ رد على ' + d.replyTo.name + ': ' + (d.replyTo.text || '');
                     msg.appendChild(rBox);
                 }
 
                 const top = document.createElement('div');
                 top.className = 'msg-top';
-
                 const username = document.createElement('span');
                 username.className = 'sender-name';
                 username.textContent = d.name;
@@ -1204,25 +668,20 @@ async function load() {
                 if (isMe && d.id) {
                     const delBtn = document.createElement('button');
                     delBtn.className = 'del-btn';
-                    delBtn.title = 'حذف';
                     delBtn.textContent = '🗑️';
                     delBtn.onclick = () => deleteMsg(d.id);
                     top.appendChild(delBtn);
                 }
-
                 msg.appendChild(top);
 
                 if (d.image) {
                     const imgEl = document.createElement('img');
                     imgEl.className = 'msg-img';
-                    imgEl.src = d.image;
-                    imgEl.loading = 'lazy';
-                    imgEl.decoding = 'async';
                     imgEl.alt = 'صورة مرسلة';
-                    imgEl.onclick = (e) => {
-                        e.stopPropagation();
-                        openLightbox(d.image);
-                    };
+                    fetchAuthImageBlobUrl(d.image).then(blobUrl => {
+                        imgEl.src = blobUrl;
+                        imgEl.onclick = (e) => { e.stopPropagation(); openLightbox(blobUrl); };
+                    }).catch(() => {});
                     msg.appendChild(imgEl);
                 }
 
@@ -1237,11 +696,11 @@ async function load() {
                 const time = document.createElement('span');
                 time.className = 'time';
                 time.textContent = d.time || '';
-
                 msg.appendChild(time);
-                attachSwipeReply(msg, d);
+
+                msg.ondblclick = () => setReply(d);
                 box.appendChild(msg);
-            });
+            }
 
             if (nearBottom) box.scrollTop = box.scrollHeight;
         }
@@ -1251,36 +710,41 @@ async function load() {
         loading = false;
     }
 }
-
 setInterval(load, 2000);
 
 async function sendText() {
     const input = document.getElementById('m');
     const text = input.value.trim();
-    const imageToSend = draftImage;
+    const fileToSend = draftFile;
 
-    if (!text && !imageToSend) return;
+    if (!text && !fileToSend) return;
 
-    const payload = { text, name };
-    if (imageToSend) {
-        payload.image = imageToSend;
-    }
-    if (replyingTo) {
-        payload.replyTo = replyingTo;
-    }
-
-    input.value = '';
-    clearReply();
-    clearDraftImage();
-
+    let imageUrl = null;
     try {
+        if (fileToSend) {
+            const upRes = await api('/upload', {
+                method: 'POST',
+                headers: { 'Content-Type': fileToSend.type },
+                body: fileToSend
+            });
+            const upData = await upRes.json();
+            imageUrl = upData.url;
+        }
+
+        const payload = { text, name, image: imageUrl };
+        if (replyingTo) payload.replyTo = replyingTo;
+
+        input.value = '';
+        clearReply();
+        clearDraftImage();
+
         await api('/send', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
         load();
-    } catch (e) {
+    } catch (_) {
         alert('تعذر إرسال الرسالة');
     }
 }
@@ -1289,17 +753,16 @@ async function sendText() {
 </html>`);
 });
 
-// جلب الرسائل
 app.get('/messages', auth, (req, res) => {
     cleanMessages();
     res.setHeader('Cache-Control', 'no-store');
     res.json(messages);
 });
 
-// إرسال رسالة
 app.post('/send', auth, (req, res) => {
     const safeText = typeof req.body.text === 'string' ? req.body.text.trim().slice(0, 1000) : '';
-    const safeImage = sanitizeImageDataUrl(req.body.image);
+    const rawImg = typeof req.body.image === 'string' ? req.body.image.trim() : '';
+    const safeImage = /^\/uploads\/[a-f0-9]+\.(jpg|jpeg|png|webp|gif)$/i.test(rawImg) ? rawImg : null;
 
     if (!safeText && !safeImage) {
         return res.status(400).json({ error: 'Empty message' });
@@ -1309,9 +772,7 @@ app.post('/send', auth, (req, res) => {
     if (req.body.replyTo && typeof req.body.replyTo === 'object') {
         const rName = String(req.body.replyTo.name || '').trim().slice(0, 20);
         const rText = String(req.body.replyTo.text || '').trim().slice(0, 80);
-        if (rName && rText) {
-            safeReply = { name: rName, text: rText };
-        }
+        if (rName && rText) safeReply = { name: rName, text: rText };
     }
 
     cleanMessages();
@@ -1325,35 +786,28 @@ app.post('/send', auth, (req, res) => {
         image: safeImage,
         replyTo: safeReply,
         timestamp: now,
-        time: new Date(now).toLocaleTimeString('ar-IQ', {
-            hour: '2-digit',
-            minute: '2-digit'
-        })
+        time: new Date(now).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })
     });
 
     if (messages.length > MAX_MESSAGES) {
+        const overflow = messages.slice(0, messages.length - MAX_MESSAGES);
         messages = messages.slice(-MAX_MESSAGES);
+        for (const oldMsg of overflow) deleteUploadIfUnused(oldMsg.image);
     }
 
     saveMessages();
     res.json({ status: 'ok' });
 });
 
-// حذف رسالة للجميع
 app.delete('/delete/:id', auth, (req, res) => {
     const msgId = req.params.id;
     const index = messages.findIndex(m => m.id === msgId);
+    if (index === -1) return res.status(404).json({ error: 'Message not found' });
+    if (messages[index].name !== req.userName) return res.status(403).json({ error: 'Forbidden' });
 
-    if (index === -1) {
-        return res.status(404).json({ error: 'Message not found' });
-    }
-
-    if (messages[index].name !== req.userName) {
-        return res.status(403).json({ error: 'Forbidden' });
-    }
-
-    messages.splice(index, 1);
+    const [removed] = messages.splice(index, 1);
     saveMessages();
+    deleteUploadIfUnused(removed.image);
     res.json({ status: 'deleted' });
 });
 
