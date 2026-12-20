@@ -10,7 +10,7 @@ const ROOM_PASSWORD = process.env.ROOM_PASSWORD || 'al'; // غيّر كلمة ا
 const DATA_FILE = path.join(__dirname, 'messages.json');
 
 const MAX_AGE = 24 * 60 * 60 * 1000;
-const MAX_MESSAGES = 25; // أقصى عدد للرسائل
+const MAX_MESSAGES = 37; // أقصى عدد للرسائل
 const MAX_IMAGE_BASE64_LEN = 900 * 1024; // حد أقصى آمن للصورة المضغوطة
 
 app.use(express.json({ limit: '5mb' }));
