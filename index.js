@@ -11,9 +11,9 @@ const DATA_FILE = path.join(__dirname, 'messages.json');
 
 const MAX_AGE = 24 * 60 * 60 * 1000;
 const MAX_MESSAGES = 25; // أقصى عدد للرسائل
-const MAX_IMAGE_BASE64_LEN = 900 * 1024; // حد أقصى آمن للصورة المضغوطة
+const MAX_IMAGE_BASE64_LEN = 18 * 1024 * 1024; // حد أقصى آمن للصورة بجودتها الأصلية
 
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '25mb' }));
 app.use(express.text({ type: '*/*', limit: '64kb' }));
 
 // جلسات المستخدمين وتتبع المتواجدين أونلاين
@@ -158,12 +158,12 @@ app.get('/online', auth, (req, res) => {
     res.json({ count: activeUsers.size });
 });
 
-// التحقق من صحة صورة base64
+// التحقق من صحة صورة base64 الأصلية
 function sanitizeImageDataUrl(raw) {
     if (typeof raw !== 'string') return null;
     const trimmed = raw.trim();
     if (!trimmed || trimmed.length > MAX_IMAGE_BASE64_LEN) return null;
-    const validPrefix = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
+    const validPrefix = /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
     if (!validPrefix.test(trimmed)) return null;
     return trimmed;
 }
@@ -427,11 +427,11 @@ header {
     display: block;
     max-width: 100%;
     width: auto;
-    max-height: 230px;
+    max-height: 280px;
     border-radius: 14px;
     margin-top: 6px;
     margin-bottom: 4px;
-    object-fit: cover;
+    object-fit: contain;
     cursor: pointer;
     border: 1px solid rgba(255, 255, 255, 0.25);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
@@ -740,24 +740,13 @@ textarea:focus {
                 </radialGradient>
             </defs>
 
-            <!-- هالة دائرية ناعمة تتناسق مع شبكة الخلفية النيون -->
             <circle class="intro-heart-ring" cx="120" cy="108" r="78" stroke="url(#neonInnerStroke)" stroke-width="1.2" stroke-dasharray="6 8" opacity="0.55"/>
-
-            <!-- تعبئة القلب المتدرجة -->
             <path d="M120 184 C120 184 34 130 34 68 C34 40 56 23 82 23 C99 23 112 32 120 46 C128 32 141 23 158 23 C184 23 206 40 206 68 C206 130 120 184 120 184 Z" fill="url(#neonHeartCore)"/>
-
-            <!-- إطار القلب الخارجي النيون -->
             <path class="intro-heart-outer" d="M120 184 C120 184 34 130 34 68 C34 40 56 23 82 23 C99 23 112 32 120 46 C128 32 141 23 158 23 C184 23 206 40 206 68 C206 130 120 184 120 184 Z" stroke="url(#neonHeartStroke)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-
-            <!-- إطار داخلي رفيع بلمسة سماوية/وردية -->
             <path class="intro-heart-inner" d="M120 166 C120 166 50 122 50 72 C50 50 67 37 88 37 C101 37 112 44 120 55 C128 44 139 37 152 37 C173 37 190 50 190 72 C190 122 120 166 120 166 Z" stroke="url(#neonInnerStroke)" stroke-width="1.4" opacity="0.72"/>
-
-            <!-- نجوم صغيرة متناثرة حول القلب -->
             <circle cx="42" cy="36" r="2.2" fill="#22d3ee" opacity="0.85"/>
             <circle cx="198" cy="38" r="2.4" fill="#f472b6" opacity="0.85"/>
             <circle cx="120" cy="14" r="2" fill="#e879f9" opacity="0.9"/>
-
-            <!-- الأحرف داخل القلب -->
             <text class="intro-heart-svg-text" x="120" y="99" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" stroke="#c026d3" stroke-width="0.7" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="bold" font-size="26" letter-spacing="1.6">♾️=A+L👩‍❤️‍👨</text>
         </svg>
     </div>
@@ -805,7 +794,7 @@ textarea:focus {
     </div>
 
     <div id="foot">
-        <input type="file" id="img-input" accept="image/jpeg,image/png,image/webp,image/jpg" style="display:none" onchange="handleImageSelect(event)">
+        <input type="file" id="img-input" accept="image/jpeg,image/png,image/webp,image/gif,image/jpg" style="display:none" onchange="handleImageSelect(event)">
         <button id="img-btn" type="button" title="إرسال صورة" onclick="pickingImage = true; document.getElementById('img-input').click()">🖼️</button>
         <textarea id="m" dir="auto" rows="1" maxlength="1000" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendText();}"></textarea>
         <button id="send-btn" onclick="sendText()">➤ إرسال</button>
@@ -825,9 +814,7 @@ let introTimer = null;
 let hideTimer = null;
 let repeatEveryTwoMinTimer = null;
 const TWO_MINUTES_MS = 1 * 60 * 1000;
-const MAX_RAW_MB = 15;
-const MAX_SIDE = 900;
-const JPEG_QUALITY = 0.65;
+const MAX_RAW_MB = 12;
 
 const box = document.getElementById('box');
 const introOverlay = document.getElementById('intro-heart-overlay');
@@ -919,36 +906,15 @@ function clearDraftImage() {
     document.getElementById('img-preview-bar').style.display = 'none';
 }
 
-// ضغط الصورة قبل الإرسال لتجنب اللاك وبطء الشبكة
-function compressImageFile(file) {
+// قراءة الصورة بجودتها الأصلية بدون أي ضغط أو تحويل
+function readOriginalImageFile(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error('Read failed'));
         reader.onload = () => {
-            const img = new Image();
-            img.onerror = () => reject(new Error('Image load failed'));
-            img.onload = () => {
-                let { width, height } = img;
-                if (width > MAX_SIDE || height > MAX_SIDE) {
-                    if (width >= height) {
-                        height = Math.round((height * MAX_SIDE) / width);
-                        width = MAX_SIDE;
-                    } else {
-                        width = Math.round((width * MAX_SIDE) / height);
-                        height = MAX_SIDE;
-                    }
-                }
-                const canvas = document.createElement('canvas');
-                canvas.width = Math.max(1, width);
-                canvas.height = Math.max(1, height);
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-                const compressed = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
-                const approxKB = Math.round((compressed.length * 3) / 4 / 1024);
-                resolve({ dataUrl: compressed, approxKB });
-            };
-            img.src = reader.result;
+            const dataUrl = String(reader.result || '');
+            const approxMB = (file.size / (1024 * 1024)).toFixed(2);
+            resolve({ dataUrl, approxMB });
         };
         reader.readAsDataURL(file);
     });
@@ -959,31 +925,32 @@ async function handleImageSelect(event) {
     pickingImage = false;
     if (!file) return;
 
-    if (!file.type || !file.type.startsWith('image/')) {
-        alert('يرجى اختيار صورة فقط');
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+    if (!allowedTypes.includes(file.type)) {
+        alert('الصيغ المدعومة: JPG, PNG, WEBP, GIF');
         event.target.value = '';
         return;
     }
 
     if (file.size > MAX_RAW_MB * 1024 * 1024) {
-        alert('حجم الصورة كبير جداً');
+        alert('حجم الصورة يتجاوز الحد المسموح (' + MAX_RAW_MB + ' MB)');
         event.target.value = '';
         return;
     }
 
     try {
-        const result = await compressImageFile(file);
-        if (result.dataUrl.length > 880 * 1024) {
-            alert('الصورة ما زالت كبيرة بعد الضغط، جرّب صورة أصغر');
+        const result = await readOriginalImageFile(file);
+        if (result.dataUrl.length > 17.5 * 1024 * 1024) {
+            alert('حجم الصورة كبير جداً بعد الترميز');
             event.target.value = '';
             return;
         }
         draftImage = result.dataUrl;
         document.getElementById('img-draft-thumb').src = draftImage;
-        document.getElementById('img-draft-info').textContent = 'صورة مضغوطة (~' + result.approxKB + ' KB)';
+        document.getElementById('img-draft-info').textContent = 'جودة أصلية (~' + result.approxMB + ' MB)';
         document.getElementById('img-preview-bar').style.display = 'flex';
     } catch (e) {
-        alert('تعذر تجهيز الصورة');
+        alert('تعذر قراءة الصورة');
         clearDraftImage();
     }
 }
@@ -1121,7 +1088,6 @@ async function login() {
     }
 }
 
-// قفل فوري عند أي خروج أو تبديل تبويب أو تصغير أو فقدان تركيز
 function handleInstantExitGuard() {
     if (!token) return;
     if (pickingImage) return;
