@@ -3,14 +3,14 @@ const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
 
-const app = express(); 
+const app = express();
 
 const PORT = process.env.PORT || 3000;
 const ROOM_PASSWORD = process.env.ROOM_PASSWORD || 'al'; // غيّر كلمة المرور إذا أردت
 const DATA_FILE = path.join(__dirname, 'messages.json');
 
 const MAX_AGE = 24 * 60 * 60 * 1000;
-const MAX_MESSAGES = 50; // أقصى عدد للرسائل
+const MAX_MESSAGES = 25; // أقصى عدد للرسائل
 const MAX_IMAGE_BASE64_LEN = 900 * 1024; // حد أقصى آمن للصورة المضغوطة
 
 app.use(express.json({ limit: '5mb' }));
@@ -19,6 +19,15 @@ app.use(express.text({ type: '*/*', limit: '64kb' }));
 // جلسات المستخدمين وتتبع المتواجدين أونلاين
 const sessions = new Map();
 const activeUsers = new Map();
+
+function formatBaghdadTime(timestamp) {
+    if (!timestamp) return '';
+    return new Date(timestamp).toLocaleTimeString('ar-IQ', {
+        timeZone: 'Asia/Baghdad',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
 
 // تحميل الرسائل القديمة
 function loadMessages() {
@@ -740,24 +749,13 @@ textarea:focus {
                 </radialGradient>
             </defs>
 
-            <!-- هالة دائرية ناعمة تتناسق مع شبكة الخلفية النيون -->
             <circle class="intro-heart-ring" cx="120" cy="108" r="78" stroke="url(#neonInnerStroke)" stroke-width="1.2" stroke-dasharray="6 8" opacity="0.55"/>
-
-            <!-- تعبئة القلب المتدرجة -->
             <path d="M120 184 C120 184 34 130 34 68 C34 40 56 23 82 23 C99 23 112 32 120 46 C128 32 141 23 158 23 C184 23 206 40 206 68 C206 130 120 184 120 184 Z" fill="url(#neonHeartCore)"/>
-
-            <!-- إطار القلب الخارجي النيون -->
             <path class="intro-heart-outer" d="M120 184 C120 184 34 130 34 68 C34 40 56 23 82 23 C99 23 112 32 120 46 C128 32 141 23 158 23 C184 23 206 40 206 68 C206 130 120 184 120 184 Z" stroke="url(#neonHeartStroke)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-
-            <!-- إطار داخلي رفيع بلمسة سماوية/وردية -->
             <path class="intro-heart-inner" d="M120 166 C120 166 50 122 50 72 C50 50 67 37 88 37 C101 37 112 44 120 55 C128 44 139 37 152 37 C173 37 190 50 190 72 C190 122 120 166 120 166 Z" stroke="url(#neonInnerStroke)" stroke-width="1.4" opacity="0.72"/>
-
-            <!-- نجوم صغيرة متناثرة حول القلب -->
             <circle cx="42" cy="36" r="2.2" fill="#22d3ee" opacity="0.85"/>
             <circle cx="198" cy="38" r="2.4" fill="#f472b6" opacity="0.85"/>
             <circle cx="120" cy="14" r="2" fill="#e879f9" opacity="0.9"/>
-
-            <!-- الأحرف داخل القلب -->
             <text class="intro-heart-svg-text" x="120" y="99" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" stroke="#c026d3" stroke-width="0.7" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="bold" font-size="26" letter-spacing="1.6">♾️=A+L👩‍❤️‍👨</text>
         </svg>
     </div>
@@ -919,7 +917,6 @@ function clearDraftImage() {
     document.getElementById('img-preview-bar').style.display = 'none';
 }
 
-// ضغط الصورة قبل الإرسال لتجنب اللاك وبطء الشبكة
 function compressImageFile(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1121,7 +1118,6 @@ async function login() {
     }
 }
 
-// قفل فوري عند أي خروج أو تبديل تبويب أو تصغير أو فقدان تركيز
 function handleInstantExitGuard() {
     if (!token) return;
     if (pickingImage) return;
@@ -1327,7 +1323,11 @@ async function sendText() {
 app.get('/messages', auth, (req, res) => {
     cleanMessages();
     res.setHeader('Cache-Control', 'no-store');
-    res.json(messages);
+    const formatted = messages.map(m => ({
+        ...m,
+        time: m.timestamp ? formatBaghdadTime(m.timestamp) : (m.time || '')
+    }));
+    res.json(formatted);
 });
 
 // إرسال رسالة
@@ -1359,10 +1359,7 @@ app.post('/send', auth, (req, res) => {
         image: safeImage,
         replyTo: safeReply,
         timestamp: now,
-        time: new Date(now).toLocaleTimeString('ar-IQ', {
-            hour: '2-digit',
-            minute: '2-digit'
-        })
+        time: formatBaghdadTime(now)
     });
 
     if (messages.length > MAX_MESSAGES) {
