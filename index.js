@@ -10,7 +10,7 @@ const ROOM_PASSWORD = process.env.ROOM_PASSWORD || 'al'; // غيّر كلمة ا
 const DATA_FILE = path.join(__dirname, 'messages.json');
 
 const MAX_AGE = 24 * 60 * 60 * 1000;
-const MAX_MESSAGES = 37; // أقصى عدد للرسائل
+const MAX_MESSAGES = 25; // أقصى عدد للرسائل
 const MAX_IMAGE_BASE64_LEN = 900 * 1024; // حد أقصى آمن للصورة المضغوطة
 
 app.use(express.json({ limit: '5mb' }));
@@ -19,15 +19,6 @@ app.use(express.text({ type: '*/*', limit: '64kb' }));
 // جلسات المستخدمين وتتبع المتواجدين أونلاين
 const sessions = new Map();
 const activeUsers = new Map();
-
-function formatBaghdadTime(timestamp) {
-    if (!timestamp) return '';
-    return new Date(timestamp).toLocaleTimeString('ar-IQ', {
-        timeZone: 'Asia/Baghdad',
-        hour: '2-digit',
-        minute: '2-digit'
-    });
-}
 
 // تحميل الرسائل القديمة
 function loadMessages() {
@@ -197,20 +188,33 @@ body {
     height: 100dvh;
     display: flex;
     flex-direction: column;
-    background: #090612;
+    background: #060b16;
     color: #fff5fb;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
 }
+
+/* Header Cyber Glass */
 header {
-    padding: 13px 18px;
-    background: linear-gradient(180deg, #1a0c2e 0%, #0e071a 100%);
-    border-bottom: 1px solid rgba(56, 189, 248, 0.25);
-    box-shadow: 0 4px 24px rgba(168, 85, 247, 0.18);
+    padding: 12px 16px;
+    background: linear-gradient(180deg, rgba(16, 26, 48, 0.96) 0%, rgba(9, 14, 28, 0.96) 100%);
+    border-bottom: 1.5px solid rgba(56, 189, 248, 0.45);
+    box-shadow: 0 4px 24px rgba(14, 165, 233, 0.2), inset 0 -1px 0 rgba(192, 132, 252, 0.25);
     display: flex;
     justify-content: space-between;
     align-items: center;
     position: relative;
     z-index: 2;
+}
+header::after {
+    content: "";
+    position: absolute;
+    bottom: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 140px;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, #22d3ee, #c084fc, transparent);
+    filter: blur(0.4px);
 }
 .header-title {
     display: flex;
@@ -218,11 +222,11 @@ header {
     gap: 10px;
 }
 .status-dot {
-    width: 11px;
-    height: 11px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    background: #22c55e;
-    box-shadow: 0 0 10px rgba(34, 197, 94, 0.85);
+    background: #10b981;
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.95);
     flex-shrink: 0;
 }
 .title-text {
@@ -235,40 +239,43 @@ header {
     color: #ffffff;
     font-weight: 800;
     font-size: 16px;
+    letter-spacing: 0.2px;
 }
 .title-sub {
-    color: #e879f9;
-    font-size: 12px;
+    color: #94a3b8;
+    font-size: 11.5px;
     font-weight: 600;
 }
 #online-count {
-    font-size: 12.5px;
-    background: rgba(15, 23, 42, 0.75);
-    border: 1.5px solid #22d3ee;
-    box-shadow: inset 0 0 12px rgba(34, 211, 238, 0.22), 0 0 14px rgba(34, 211, 238, 0.28);
-    padding: 6px 14px;
-    border-radius: 999px;
+    font-size: 12px;
+    background: rgba(8, 22, 42, 0.85);
+    border: 1.5px solid rgba(34, 211, 238, 0.75);
+    box-shadow: inset 0 0 12px rgba(34, 211, 238, 0.22), 0 0 14px rgba(34, 211, 238, 0.22);
+    padding: 6px 13px;
+    border-radius: 10px;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
     color: #e0f2fe;
     font-weight: 700;
 }
+
+/* Cyber Night Scene Box */
 #box {
     flex: 1;
     overflow-y: auto;
-    padding: 18px 16px;
+    padding: 18px 15px 22px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
     position: relative;
-    background-color: #090612;
+    background-color: #060b16;
     background-image:
-        radial-gradient(circle at 18% 22%, rgba(34, 211, 238, 0.12) 0%, transparent 38%),
-        radial-gradient(circle at 82% 35%, rgba(217, 70, 239, 0.14) 0%, transparent 42%),
-        radial-gradient(circle at 50% 80%, rgba(139, 92, 246, 0.12) 0%, transparent 45%),
-        linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23a855f7' stroke-opacity='0.14' stroke-width='1.5'%3E%3Cpath d='M36 44c0-7 11-7 11 0 0 6-11 12-11 12s-11-6-11-12z'/%3E%3Cpath d='M178 96c0-8 13-8 13 0 0 7-13 14-13 14s-13-7-13-14z'/%3E%3Cpath d='M62 176c0-6 9-6 9 0 0 5-9 10-9 10s-9-5-9-10z'/%3E%3C/g%3E%3Cg fill='%2338bdf8' fill-opacity='0.11'%3E%3Cellipse cx='124' cy='46' rx='4' ry='5.5'/%3E%3Cellipse cx='134' cy='43' rx='3.5' ry='5'/%3E%3Cellipse cx='142' cy='48' rx='3.5' ry='5'/%3E%3Cellipse cx='133' cy='55' rx='7' ry='5.5'/%3E%3C/g%3E%3C/svg%3E");
-    background-size: 100% 100%, 100% 100%, 100% 100%, 42px 42px, 42px 42px, 220px 220px;
+        linear-gradient(180deg, rgba(6, 12, 26, 0.52) 0%, rgba(12, 10, 28, 0.42) 52%, rgba(7, 10, 20, 0.76) 100%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 900' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23071024'/%3E%3Cstop offset='55%25' stop-color='%23121736'/%3E%3Cstop offset='100%25' stop-color='%231b0e29'/%3E%3C/linearGradient%3E%3ClinearGradient id='tower' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%233d2c28'/%3E%3Cstop offset='50%25' stop-color='%238a5a3c'/%3E%3Cstop offset='100%25' stop-color='%23281c22'/%3E%3C/linearGradient%3E%3ClinearGradient id='road' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23141226'/%3E%3Cstop offset='100%25' stop-color='%2306070d'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='600' height='900' fill='url(%23sky)'/%3E%3Ccircle cx='390' cy='150' r='130' fill='%2338bdf8' opacity='0.09'/%3E%3Ccircle cx='170' cy='320' r='150' fill='%23d946ef' opacity='0.09'/%3E%3Crect x='25' y='210' width='115' height='450' fill='%230d1529' opacity='0.9'/%3E%3Crect x='455' y='190' width='120' height='470' fill='%230c1224' opacity='0.92'/%3E%3Crect x='345' y='265' width='78' height='265' rx='4' fill='url(%23tower)' opacity='0.88'/%3E%3Cpolygon points='340,265 384,155 428,265' fill='%2325283d'/%3E%3Cline x1='384' y1='155' x2='384' y2='105' stroke='%23fbbf24' stroke-width='3'/%3E%3Crect x='352' y='254' width='64' height='10' fill='%23fbbf24' opacity='0.75'/%3E%3Crect x='518' y='260' width='24' height='245' rx='6' fill='%230c1b36' stroke='%2322d3ee' stroke-width='1.5' opacity='0.85'/%3E%3Cpolygon points='0,650 600,650 600,900 0,900' fill='url(%23road)'/%3E%3Cline x1='290' y1='650' x2='240' y2='900' stroke='%23ec4899' stroke-width='3' opacity='0.35'/%3E%3Cline x1='340' y1='650' x2='420' y2='900' stroke='%2322d3ee' stroke-width='3' opacity='0.35'/%3E%3Ccircle cx='300' cy='720' r='36' fill='%23f472b6' opacity='0.14'/%3E%3Ccircle cx='300' cy='702' r='11' fill='%23111827'/%3E%3Cpath d='M282,795 L288,718 L312,718 L318,795 Z' fill='%23111827'/%3E%3C/svg%3E");
+    background-size: cover;
+    background-position: center;
 }
+
+/* Intro Heart Overlay */
 #intro-heart-overlay {
     display: none;
     position: fixed;
@@ -283,13 +290,8 @@ header {
     opacity: 0;
     transition: opacity 0.6s ease;
 }
-#intro-heart-overlay.show {
-    display: flex;
-    opacity: 0.92;
-}
-#intro-heart-overlay.hide {
-    opacity: 0;
-}
+#intro-heart-overlay.show { display: flex; opacity: 0.92; }
+#intro-heart-overlay.hide { opacity: 0; }
 .intro-heart-stage {
     position: relative;
     width: min(88vw, 370px);
@@ -304,47 +306,17 @@ header {
     overflow: visible;
     filter: drop-shadow(0 0 18px rgba(34, 211, 238, 0.45)) drop-shadow(0 0 32px rgba(232, 121, 249, 0.55));
 }
-.intro-heart-outer {
-    stroke-dasharray: 640;
-    stroke-dashoffset: 640;
-}
-.intro-heart-inner {
-    stroke-dasharray: 520;
-    stroke-dashoffset: 520;
-}
-.intro-heart-ring {
-    stroke-dasharray: 460;
-    stroke-dashoffset: 460;
-}
-.intro-heart-svg-text {
-    opacity: 0;
-    transform-box: fill-box;
-    transform-origin: center;
-}
-#intro-heart-overlay.play .intro-heart-outer {
-    animation: drawNeonHeart 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-#intro-heart-overlay.play .intro-heart-inner {
-    animation: drawNeonHeartInner 1.25s 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-#intro-heart-overlay.play .intro-heart-ring {
-    animation: drawHaloRing 1.4s 0.15s ease-out forwards;
-}
-#intro-heart-overlay.play .intro-heart-svg-text {
-    animation: revealHeartMonogram 3.1s ease forwards;
-}
-@keyframes drawNeonHeart {
-    0% { stroke-dashoffset: 640; }
-    100% { stroke-dashoffset: 0; }
-}
-@keyframes drawNeonHeartInner {
-    0% { stroke-dashoffset: 520; }
-    100% { stroke-dashoffset: 0; }
-}
-@keyframes drawHaloRing {
-    0% { stroke-dashoffset: 460; opacity: 0.2; }
-    100% { stroke-dashoffset: 0; opacity: 0.65; }
-}
+.intro-heart-outer { stroke-dasharray: 640; stroke-dashoffset: 640; }
+.intro-heart-inner { stroke-dasharray: 520; stroke-dashoffset: 520; }
+.intro-heart-ring { stroke-dasharray: 460; stroke-dashoffset: 460; }
+.intro-heart-svg-text { opacity: 0; transform-box: fill-box; transform-origin: center; }
+#intro-heart-overlay.play .intro-heart-outer { animation: drawNeonHeart 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+#intro-heart-overlay.play .intro-heart-inner { animation: drawNeonHeartInner 1.25s 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+#intro-heart-overlay.play .intro-heart-ring { animation: drawHaloRing 1.4s 0.15s ease-out forwards; }
+#intro-heart-overlay.play .intro-heart-svg-text { animation: revealHeartMonogram 3.1s ease forwards; }
+@keyframes drawNeonHeart { 0% { stroke-dashoffset: 640; } 100% { stroke-dashoffset: 0; } }
+@keyframes drawNeonHeartInner { 0% { stroke-dashoffset: 520; } 100% { stroke-dashoffset: 0; } }
+@keyframes drawHaloRing { 0% { stroke-dashoffset: 460; opacity: 0.2; } 100% { stroke-dashoffset: 0; opacity: 0.65; } }
 @keyframes revealHeartMonogram {
     0% { opacity: 0; transform: scale(0.82) translateY(4px); }
     24% { opacity: 0; transform: scale(0.88) translateY(3px); }
@@ -352,20 +324,21 @@ header {
     82% { opacity: 1; transform: scale(1) translateY(0); }
     100% { opacity: 0; transform: scale(0.95) translateY(-2px); }
 }
-@keyframes floatHeart {
-    0%, 100% { transform: translateY(0px) scale(1); }
-    50% { transform: translateY(-4px) scale(1.12); }
-}
+
+/* Cyber Glass Message Cards */
 .msg {
-    background: linear-gradient(155deg, rgba(30, 58, 138, 0.58) 0%, rgba(39, 24, 82, 0.86) 100%);
-    border: 1.5px solid #22d3ee;
+    background: linear-gradient(155deg, rgba(10, 32, 58, 0.84) 0%, rgba(12, 20, 42, 0.9) 100%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1.5px solid rgba(34, 211, 238, 0.82);
     box-shadow:
-        inset 0 0 14px rgba(34, 211, 238, 0.22),
-        0 0 18px rgba(34, 211, 238, 0.26);
-    padding: 13px 15px;
-    border-radius: 18px;
+        inset 0 0 16px rgba(34, 211, 238, 0.2),
+        0 0 20px rgba(34, 211, 238, 0.24);
+    padding: 12px 15px;
+    border-radius: 14px;
+    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
     max-width: 82%;
-    min-width: 120px;
+    min-width: 140px;
     align-self: flex-end;
     overflow-wrap: anywhere;
     transition: transform 0.15s ease;
@@ -374,48 +347,14 @@ header {
     position: relative;
     z-index: 1;
 }
-.msg::before {
-    content: "🩵✨";
-    position: absolute;
-    top: -11px;
-    right: -8px;
-    font-size: 13px;
-    animation: floatHeart 2.8s ease-in-out infinite;
-    filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.8));
-}
-.msg::after {
-    content: "🩷";
-    position: absolute;
-    bottom: -9px;
-    left: 10px;
-    font-size: 12px;
-    opacity: 0.9;
-    filter: drop-shadow(0 0 6px rgba(244, 114, 182, 0.75));
-}
 .msg.me {
     align-self: flex-start;
-    background: linear-gradient(155deg, rgba(162, 28, 175, 0.52) 0%, rgba(112, 26, 117, 0.78) 100%);
-    border: 1.5px solid #e879f9;
+    background: linear-gradient(155deg, rgba(58, 17, 74, 0.86) 0%, rgba(28, 14, 48, 0.92) 100%);
+    border: 1.5px solid rgba(217, 70, 239, 0.88);
     box-shadow:
-        inset 0 0 16px rgba(232, 121, 249, 0.25),
-        0 0 20px rgba(217, 70, 239, 0.34);
-}
-.msg.me::before {
-    content: "💖✨";
-    right: auto;
-    left: -9px;
-    top: -12px;
-    font-size: 14px;
-    animation: floatHeart 2.4s ease-in-out infinite;
-    filter: drop-shadow(0 0 10px rgba(244, 114, 182, 0.9));
-}
-.msg.me::after {
-    content: "💘";
-    left: auto;
-    right: 12px;
-    bottom: -9px;
-    font-size: 12px;
-    filter: drop-shadow(0 0 7px rgba(232, 121, 249, 0.85));
+        inset 0 0 18px rgba(217, 70, 239, 0.24),
+        0 0 22px rgba(192, 132, 252, 0.28);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
 }
 .msg-top {
     display: flex;
@@ -425,58 +364,65 @@ header {
     margin-bottom: 5px;
 }
 .sender-name {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
-    color: #bae6fd;
+    color: #7dd3fc;
 }
 .msg.me .sender-name {
-    color: #fae8ff;
+    color: #f0abfc;
 }
 .msg-img {
     display: block;
     max-width: 100%;
     width: auto;
     max-height: 230px;
-    border-radius: 14px;
+    border-radius: 10px;
     margin-top: 6px;
     margin-bottom: 4px;
     object-fit: cover;
     cursor: pointer;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(34, 211, 238, 0.45);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
 .msg-text {
     display: block;
-    font-size: 15.5px;
-    line-height: 1.5;
+    font-size: 15px;
+    line-height: 1.52;
     white-space: pre-wrap;
-    color: #ffffff;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    color: #f8fafc;
     margin-top: 4px;
 }
 .reply-box {
-    background: rgba(15, 10, 32, 0.56);
-    border-right: 3px solid #f472b6;
-    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    background: linear-gradient(90deg, rgba(14, 165, 233, 0.34) 0%, rgba(15, 23, 42, 0.72) 100%);
+    border-right: 3px solid #22d3ee;
+    border-bottom: 1px solid rgba(34, 211, 238, 0.25);
     padding: 7px 10px;
-    border-radius: 10px;
+    border-radius: 8px;
     margin-bottom: 8px;
-    font-size: 12.5px;
-    color: #fdf2f8;
+    font-size: 12px;
+    color: #e0f2fe;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
+}
+.msg.me .reply-box {
+    background: linear-gradient(90deg, rgba(192, 132, 252, 0.3) 0%, rgba(24, 14, 42, 0.76) 100%);
+    border-right-color: #e879f9;
+    border-bottom-color: rgba(232, 121, 249, 0.25);
 }
 .reply-head {
     display: flex;
     align-items: center;
     gap: 5px;
-    color: #fbcfe8;
+    color: #bae6fd;
     font-weight: 700;
-    font-size: 12px;
+    font-size: 11.5px;
+}
+.msg.me .reply-head {
+    color: #f5d0fe;
 }
 .reply-snippet {
-    color: #ffffff;
+    color: #f1f5f9;
     white-space: pre-wrap;
     overflow: hidden;
     display: -webkit-box;
@@ -484,39 +430,40 @@ header {
     -webkit-box-orient: vertical;
 }
 .del-btn {
-    background: #f1f5f9;
-    color: #334155;
-    border: 1px solid rgba(255, 255, 255, 0.5);
-    border-radius: 8px;
-    padding: 3px 7px;
-    font-size: 12px;
+    background: rgba(15, 23, 42, 0.8);
+    color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 7px;
+    padding: 2px 6px;
+    font-size: 11.5px;
     cursor: pointer;
-    height: auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
     transition: transform 0.15s ease, background 0.15s ease;
 }
 .del-btn:hover {
-    background: #fee2e2;
-    color: #dc2626;
+    background: rgba(220, 38, 38, 0.25);
+    color: #fecaca;
+    border-color: rgba(248, 113, 113, 0.6);
     transform: scale(1.06);
 }
 .time {
     display: block;
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.85);
-    margin-top: 6px;
-    text-align: left;
+    color: rgba(203, 213, 225, 0.88);
+    margin-top: 5px;
+    text-align: right;
+    direction: ltr;
 }
+
 #reply-bar, #img-preview-bar {
     display: none;
     justify-content: space-between;
     align-items: center;
-    background: #140b24;
-    border-top: 1px solid rgba(34, 211, 238, 0.3);
-    border-right: 4px solid #e879f9;
+    background: rgba(10, 18, 36, 0.96);
+    border-top: 1px solid rgba(34, 211, 238, 0.35);
+    border-right: 4px solid #22d3ee;
     padding: 9px 14px;
     gap: 10px;
     font-size: 13px;
@@ -529,11 +476,9 @@ header {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: #fce7f3;
+    color: #e0f2fe;
 }
-#reply-preview b {
-    color: #f472b6;
-}
+#reply-preview b { color: #22d3ee; }
 .img-thumb-wrap {
     display: flex;
     align-items: center;
@@ -544,7 +489,7 @@ header {
 #img-draft-thumb {
     width: 44px;
     height: 44px;
-    border-radius: 10px;
+    border-radius: 8px;
     object-fit: cover;
     border: 1px solid rgba(34, 211, 238, 0.55);
     flex-shrink: 0;
@@ -557,30 +502,32 @@ header {
     text-overflow: ellipsis;
 }
 .small-cancel-btn {
-    background: #271342;
+    background: #172544;
     color: #ffffff;
-    border: 1px solid rgba(232, 121, 249, 0.4);
+    border: 1px solid rgba(34, 211, 238, 0.45);
     border-radius: 8px;
     padding: 5px 10px;
-    height: auto;
     font-size: 12px;
     cursor: pointer;
     flex-shrink: 0;
 }
+
+/* Cyber Footer Input */
 #foot {
     display: flex;
     gap: 9px;
     padding: 12px 14px;
-    background: linear-gradient(180deg, #110820 0%, #090512 100%);
-    border-top: 1px solid rgba(148, 163, 184, 0.16);
+    background: linear-gradient(180deg, rgba(10, 17, 34, 0.96) 0%, rgba(5, 9, 20, 0.99) 100%);
+    border-top: 1.5px solid rgba(168, 85, 247, 0.45);
     align-items: center;
     position: relative;
     z-index: 2;
 }
 #img-btn {
-    border: 1.5px solid #22d3ee;
-    border-radius: 16px;
-    background: rgba(15, 23, 42, 0.85);
+    border: 1.5px solid rgba(34, 211, 238, 0.75);
+    border-radius: 10px;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    background: rgba(12, 24, 48, 0.9);
     color: #ffffff;
     width: 48px;
     height: 46px;
@@ -590,20 +537,16 @@ header {
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
-    box-shadow: inset 0 0 10px rgba(34, 211, 238, 0.2), 0 0 12px rgba(34, 211, 238, 0.25);
-}
-#img-btn:active {
-    transform: scale(0.96);
 }
 textarea {
     min-width: 0;
     flex: 1;
-    padding: 11px 16px;
-    border-radius: 999px;
-    border: 1.5px solid #22d3ee;
-    background: rgba(15, 23, 42, 0.72);
-    box-shadow: inset 0 0 12px rgba(34, 211, 238, 0.16), 0 0 12px rgba(34, 211, 238, 0.18);
-    color: #ffffff;
+    padding: 11px 15px;
+    border-radius: 10px;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    border: 1.5px solid rgba(148, 163, 184, 0.45);
+    background: rgba(13, 22, 42, 0.92);
+    color: #f8fafc;
     font-size: 15px;
     resize: none;
     max-height: 120px;
@@ -612,84 +555,64 @@ textarea {
     outline: none;
 }
 textarea:focus {
-    border-color: #e879f9;
-    box-shadow: 0 0 16px rgba(232, 121, 249, 0.35);
+    border-color: #22d3ee;
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.28);
 }
 #send-btn {
-    border: 1.5px solid #f5d0fe;
-    border-radius: 999px;
-    background: linear-gradient(135deg, #ec4899 0%, #c026d3 100%);
+    border: 1.5px solid rgba(165, 243, 252, 0.75);
+    border-radius: 10px;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    background: linear-gradient(135deg, #06b6d4 0%, #9333ea 100%);
     color: #ffffff;
-    padding: 0 16px;
-    font-size: 14px;
-    font-weight: 700;
+    padding: 0 18px;
+    font-size: 14.5px;
+    font-weight: 800;
     cursor: pointer;
     height: 46px;
     display: inline-flex;
     align-items: center;
     gap: 6px;
     flex-shrink: 0;
-    position: relative;
-    box-shadow: 0 0 18px rgba(236, 72, 153, 0.55);
+    box-shadow: 0 0 18px rgba(147, 51, 234, 0.45);
 }
-#send-btn::before {
-    content: "🩷";
-    position: absolute;
-    top: -10px;
-    left: 2px;
-    font-size: 12px;
-    animation: floatHeart 2.2s ease-in-out infinite;
-    filter: drop-shadow(0 0 6px rgba(244, 114, 182, 0.9));
-}
-#send-btn::after {
-    content: "✨";
-    position: absolute;
-    bottom: -9px;
-    right: 6px;
-    font-size: 11px;
-    filter: drop-shadow(0 0 6px rgba(251, 207, 232, 0.9));
-}
-#send-btn:active {
-    transform: scale(0.97);
-}
+#send-btn:active { transform: scale(0.97); }
+
 #lightbox {
     display: none;
     position: fixed;
     inset: 0;
     z-index: 100000;
-    background: rgba(8, 4, 14, 0.92);
+    background: rgba(6, 9, 18, 0.94);
     align-items: center;
     justify-content: center;
     padding: 18px;
 }
-#lightbox.open {
-    display: flex;
-}
+#lightbox.open { display: flex; }
 #lightbox img {
     max-width: 96vw;
     max-height: 88vh;
-    border-radius: 16px;
-    border: 1px solid rgba(34, 211, 238, 0.45);
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.7);
+    border-radius: 14px;
+    border: 1.5px solid rgba(34, 211, 238, 0.55);
 }
 
 #auth-screen {
     position: fixed;
     inset: 0;
-    background: radial-gradient(circle at top, #1d0c36 0%, #090612 72%);
+    background: radial-gradient(circle at top, #122142 0%, #060a14 75%);
     z-index: 99999;
     display: flex;
     justify-content: center;
     align-items: center;
 }
 .auth-card {
-    background: rgba(20, 10, 36, 0.95);
-    border: 1.5px solid rgba(34, 211, 238, 0.45);
-    box-shadow: 0 0 28px rgba(168, 85, 247, 0.25);
+    background: rgba(11, 20, 40, 0.95);
+    border: 1.5px solid rgba(34, 211, 238, 0.55);
+    box-shadow: 0 0 28px rgba(147, 51, 234, 0.25);
     width: 90%;
     max-width: 350px;
     padding: 25px;
-    border-radius: 20px;
+    border-radius: 16px;
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
     display: flex;
     flex-direction: column;
     gap: 15px;
@@ -697,26 +620,24 @@ textarea:focus {
 }
 .auth-card input {
     width: 100%;
-    flex: none;
     text-align: center;
     padding: 12px;
-    border-radius: 12px;
-    border: 1px solid rgba(34, 211, 238, 0.35);
-    background: #0d0718;
+    border-radius: 10px;
+    border: 1px solid rgba(34, 211, 238, 0.4);
+    background: #070d1b;
     color: white;
     font-size: 16px;
 }
 .auth-card button {
-    border: 1px solid #f5d0fe;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #ec4899 0%, #c026d3 100%);
+    border: 1px solid rgba(165, 243, 252, 0.7);
+    border-radius: 10px;
+    background: linear-gradient(135deg, #06b6d4 0%, #9333ea 100%);
     color: white;
     padding: 12px;
     font-size: 15px;
     font-weight: bold;
     cursor: pointer;
     height: 48px;
-    box-shadow: 0 0 16px rgba(236, 72, 153, 0.45);
 }
 
 #chat-container {
@@ -748,7 +669,6 @@ textarea:focus {
                     <stop offset="100%" stop-color="rgba(15, 10, 32, 0.02)"/>
                 </radialGradient>
             </defs>
-
             <circle class="intro-heart-ring" cx="120" cy="108" r="78" stroke="url(#neonInnerStroke)" stroke-width="1.2" stroke-dasharray="6 8" opacity="0.55"/>
             <path d="M120 184 C120 184 34 130 34 68 C34 40 56 23 82 23 C99 23 112 32 120 46 C128 32 141 23 158 23 C184 23 206 40 206 68 C206 130 120 184 120 184 Z" fill="url(#neonHeartCore)"/>
             <path class="intro-heart-outer" d="M120 184 C120 184 34 130 34 68 C34 40 56 23 82 23 C99 23 112 32 120 46 C128 32 141 23 158 23 C184 23 206 40 206 68 C206 130 120 184 120 184 Z" stroke="url(#neonHeartStroke)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -781,7 +701,7 @@ textarea:focus {
             <span class="status-dot"></span>
             <div class="title-text">
                 <span class="title-main">شات آمن</span>
-                <span class="title-sub">غرفة محادثة • 텐요요</span>
+                <span class="title-sub">غرفة محادثة • مشفّر 🔒</span>
             </div>
         </div>
         <span id="online-count">👥 متصلين: 0</span>
@@ -806,7 +726,7 @@ textarea:focus {
         <input type="file" id="img-input" accept="image/jpeg,image/png,image/webp,image/jpg" style="display:none" onchange="handleImageSelect(event)">
         <button id="img-btn" type="button" title="إرسال صورة" onclick="pickingImage = true; document.getElementById('img-input').click()">🖼️</button>
         <textarea id="m" dir="auto" rows="1" maxlength="1000" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendText();}"></textarea>
-        <button id="send-btn" onclick="sendText()">➤ إرسال</button>
+        <button id="send-btn" onclick="sendText()">إرسال ↗</button>
     </div>
 </div>
 
@@ -1323,11 +1243,7 @@ async function sendText() {
 app.get('/messages', auth, (req, res) => {
     cleanMessages();
     res.setHeader('Cache-Control', 'no-store');
-    const formatted = messages.map(m => ({
-        ...m,
-        time: m.timestamp ? formatBaghdadTime(m.timestamp) : (m.time || '')
-    }));
-    res.json(formatted);
+    res.json(messages);
 });
 
 // إرسال رسالة
@@ -1359,7 +1275,10 @@ app.post('/send', auth, (req, res) => {
         image: safeImage,
         replyTo: safeReply,
         timestamp: now,
-        time: formatBaghdadTime(now)
+        time: new Date(now).toLocaleTimeString('ar-IQ', {
+            hour: '2-digit',
+            minute: '2-digit'
+        })
     });
 
     if (messages.length > MAX_MESSAGES) {
