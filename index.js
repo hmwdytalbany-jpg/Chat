@@ -8,7 +8,8 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const ROOM_PASSWORD = process.env.ROOM_PASSWORD || 'al'; // غيّر كلمة المرور إذا أردت
 const DATA_FILE = path.join(__dirname, 'messages.json');
-const BG_FILE = path.join(__dirname, 'bg.jpg'); // اختياري: ضع bg.jpg بجانب السيرفر
+
+const BG_CANDIDATES = ['bg.jpg', 'bg.jpeg', 'bg.png', 'bg.webp'].map(f => path.join(__dirname, f));
 
 const MAX_AGE = 24 * 60 * 60 * 1000;
 const MAX_MESSAGES = 25; // أقصى عدد للرسائل
@@ -154,13 +155,14 @@ app.post('/logout', (req, res) => {
     res.json({ status: 'locked' });
 });
 
-// خلفية اختيارية من ملف bg.jpg
-app.get('/bg.jpg', auth, (req, res) => {
-    if (!fs.existsSync(BG_FILE)) {
+// خلفية اختيارية من ملف bg.jpg / bg.png / bg.webp
+app.get('/bg', auth, (req, res) => {
+    const found = BG_CANDIDATES.find(p => fs.existsSync(p));
+    if (!found) {
         return res.status(404).end();
     }
     res.setHeader('Cache-Control', 'no-store');
-    res.sendFile(BG_FILE);
+    res.sendFile(found);
 });
 
 // عدد المتصلين
@@ -266,7 +268,7 @@ header::after {
     font-weight: 700;
 }
 
-/* Chat Area + Guaranteed Background Layer */
+/* Chat Stage + Canvas + Custom Image */
 .chat-stage {
     flex: 1;
     position: relative;
@@ -275,23 +277,31 @@ header::after {
     flex-direction: column;
     background: #060b16;
 }
-.chat-bg-layer {
+#bg-canvas {
     position: absolute;
     inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background-size: cover;
-    background-position: center;
-}
-.chat-bg-svg {
     width: 100%;
     height: 100%;
+    z-index: 0;
+    pointer-events: none;
     display: block;
+}
+#bg-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 1;
+    pointer-events: none;
+    display: none;
 }
 .chat-bg-overlay {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(6, 12, 26, 0.35) 0%, rgba(12, 10, 28, 0.28) 52%, rgba(7, 10, 20, 0.62) 100%);
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(6, 12, 26, 0.34) 0%, rgba(12, 10, 28, 0.24) 55%, rgba(7, 10, 20, 0.56) 100%);
 }
 #box {
     flex: 1;
@@ -301,7 +311,7 @@ header::after {
     flex-direction: column;
     gap: 16px;
     position: relative;
-    z-index: 1;
+    z-index: 3;
 }
 
 /* Intro Heart Overlay */
@@ -447,9 +457,7 @@ header::after {
     font-weight: 700;
     font-size: 11.5px;
 }
-.msg.me .reply-head {
-    color: #f5d0fe;
-}
+.msg.me .reply-head { color: #f5d0fe; }
 .reply-snippet {
     color: #f1f5f9;
     white-space: pre-wrap;
@@ -737,45 +745,9 @@ textarea:focus {
     </header>
 
     <div class="chat-stage">
-        <div id="chat-bg-layer" class="chat-bg-layer">
-            <svg class="chat-bg-svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <linearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#071126"/>
-                        <stop offset="55%" stop-color="#14183b"/>
-                        <stop offset="100%" stop-color="#210e32"/>
-                    </linearGradient>
-                    <linearGradient id="bgTower" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stop-color="#3c2a2a"/>
-                        <stop offset="50%" stop-color="#b47b52"/>
-                        <stop offset="100%" stop-color="#2a1b26"/>
-                    </linearGradient>
-                    <linearGradient id="bgStreet" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#17132c"/>
-                        <stop offset="100%" stop-color="#05070e"/>
-                    </linearGradient>
-                </defs>
-                <rect width="600" height="900" fill="url(#bgSky)"/>
-                <circle cx="420" cy="170" r="145" fill="#22d3ee" opacity="0.13"/>
-                <circle cx="150" cy="360" r="170" fill="#d946ef" opacity="0.14"/>
-                <rect x="18" y="210" width="120" height="470" fill="#0d172e" opacity="0.92"/>
-                <rect x="462" y="185" width="120" height="495" fill="#0c1327" opacity="0.94"/>
-                <rect x="348" y="255" width="76" height="295" rx="4" fill="url(#bgTower)"/>
-                <polygon points="342,255 386,142 430,255" fill="#2b2d44"/>
-                <line x1="386" y1="142" x2="386" y2="92" stroke="#fbbf24" stroke-width="3.5"/>
-                <rect x="354" y="244" width="64" height="11" fill="#fbbf24" opacity="0.85"/>
-                <rect x="524" y="248" width="26" height="275" rx="7" fill="#0c1d3d" stroke="#22d3ee" stroke-width="2"/>
-                <polygon points="0,660 600,660 600,900 0,900" fill="url(#bgStreet)"/>
-                <line x1="270" y1="660" x2="180" y2="900" stroke="#ec4899" stroke-width="4" opacity="0.45"/>
-                <line x1="350" y1="660" x2="455" y2="900" stroke="#22d3ee" stroke-width="4" opacity="0.45"/>
-                <circle cx="300" cy="725" r="44" fill="#f472b6" opacity="0.16"/>
-                <circle cx="292" cy="705" r="10" fill="#111827"/>
-                <path d="M276,805 L283,720 L302,720 L308,805 Z" fill="#111827"/>
-                <circle cx="316" cy="710" r="9" fill="#111827"/>
-                <path d="M303,805 L308,725 L326,725 L331,805 Z" fill="#111827"/>
-            </svg>
-            <div class="chat-bg-overlay"></div>
-        </div>
+        <canvas id="bg-canvas"></canvas>
+        <img id="bg-photo" alt="خلفية الغرفة">
+        <div class="chat-bg-overlay"></div>
         <div id="box"></div>
     </div>
 
@@ -819,12 +791,122 @@ const MAX_SIDE = 900;
 const JPEG_QUALITY = 0.65;
 
 const box = document.getElementById('box');
-const bgLayer = document.getElementById('chat-bg-layer');
+const bgCanvas = document.getElementById('bg-canvas');
+const bgPhoto = document.getElementById('bg-photo');
 const introOverlay = document.getElementById('intro-heart-overlay');
+
+function drawCyberBackground() {
+    const rect = bgCanvas.parentElement.getBoundingClientRect();
+    const w = Math.max(1, Math.floor(rect.width));
+    const h = Math.max(1, Math.floor(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    bgCanvas.width = w * dpr;
+    bgCanvas.height = h * dpr;
+
+    const ctx = bgCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#071226');
+    sky.addColorStop(0.55, '#15183e');
+    sky.addColorStop(1, '#220e35');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    // Neon glows
+    const g1 = ctx.createRadialGradient(w * 0.72, h * 0.22, 10, w * 0.72, h * 0.22, w * 0.65);
+    g1.addColorStop(0, 'rgba(34, 211, 238, 0.26)');
+    g1.addColorStop(1, 'rgba(34, 211, 238, 0)');
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, w, h);
+
+    const g2 = ctx.createRadialGradient(w * 0.24, h * 0.45, 10, w * 0.24, h * 0.45, w * 0.7);
+    g2.addColorStop(0, 'rgba(217, 70, 239, 0.24)');
+    g2.addColorStop(1, 'rgba(217, 70, 239, 0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle cyber grid
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+    ctx.lineWidth = 1;
+    const step = 42;
+    for (let x = 0; x <= w; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+    }
+    for (let y = 0; y <= h; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+    }
+
+    // Distant skyline + tower silhouette
+    const horizon = h * 0.72;
+    ctx.fillStyle = 'rgba(9, 15, 32, 0.88)';
+    const cols = 10;
+    const colW = w / cols;
+    for (let i = 0; i < cols; i++) {
+        const bh = 70 + ((i * 53) % 130);
+        ctx.fillRect(i * colW, horizon - bh, colW - 4, bh + (h - horizon));
+    }
+
+    // Tower silhouette
+    const tx = w * 0.66;
+    const tw = Math.max(36, w * 0.13);
+    const tGrad = ctx.createLinearGradient(tx - tw / 2, 0, tx + tw / 2, 0);
+    tGrad.addColorStop(0, '#3a2a2d');
+    tGrad.addColorStop(0.5, '#b67d54');
+    tGrad.addColorStop(1, '#261824');
+    ctx.fillStyle = tGrad;
+    ctx.fillRect(tx - tw / 2, horizon - 230, tw, 230);
+
+    ctx.fillStyle = '#2a2c44';
+    ctx.beginPath();
+    ctx.moveTo(tx - tw * 0.62, horizon - 230);
+    ctx.lineTo(tx, horizon - 325);
+    ctx.lineTo(tx + tw * 0.62, horizon - 230);
+    ctx.closePath();
+    ctx.fill();
+
+    // Neon vertical sign on right
+    const sx = w - 28;
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(sx - 9, horizon - 250, 18, 175);
+
+    // Wet street reflections
+    const road = ctx.createLinearGradient(0, horizon, 0, h);
+    road.addColorStop(0, 'rgba(20, 16, 40, 0.88)');
+    road.addColorStop(1, 'rgba(5, 7, 15, 0.98)');
+    ctx.fillStyle = road;
+    ctx.fillRect(0, horizon, w, h - horizon);
+
+    ctx.strokeStyle = 'rgba(236, 72, 153, 0.35)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.45, horizon);
+    ctx.lineTo(w * 0.25, h);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.58, horizon);
+    ctx.lineTo(w * 0.82, h);
+    ctx.stroke();
+}
+
+window.addEventListener('resize', () => {
+    if (token) drawCyberBackground();
+});
 
 function loadCustomBackground(activeToken) {
     if (!activeToken) return;
-    fetch('/bg.jpg', {
+    fetch('/bg', {
         headers: { Authorization: 'Bearer ' + activeToken },
         cache: 'no-store'
     })
@@ -833,9 +915,8 @@ function loadCustomBackground(activeToken) {
             if (!blob || !token) return;
             if (bgObjectUrl) URL.revokeObjectURL(bgObjectUrl);
             bgObjectUrl = URL.createObjectURL(blob);
-            bgLayer.style.backgroundImage = 'url("' + bgObjectUrl + '")';
-            const svgEl = bgLayer.querySelector('.chat-bg-svg');
-            if (svgEl) svgEl.style.display = 'none';
+            bgPhoto.src = bgObjectUrl;
+            bgPhoto.style.display = 'block';
         })
         .catch(() => {});
 }
@@ -1057,9 +1138,8 @@ function lockScreen() {
         URL.revokeObjectURL(bgObjectUrl);
         bgObjectUrl = '';
     }
-    bgLayer.style.backgroundImage = '';
-    const svgEl = bgLayer.querySelector('.chat-bg-svg');
-    if (svgEl) svgEl.style.display = '';
+    bgPhoto.removeAttribute('src');
+    bgPhoto.style.display = 'none';
 
     token = '';
     name = '';
@@ -1127,7 +1207,10 @@ async function login() {
         document.getElementById('auth-screen').style.display = 'none';
         document.getElementById('chat-container').style.display = 'flex';
 
-        loadCustomBackground(token);
+        requestAnimationFrame(() => {
+            drawCyberBackground();
+            loadCustomBackground(token);
+        });
         startHeartSchedule();
 
         lastData = '';
