@@ -188,32 +188,23 @@ body {
     height: 100dvh;
     display: flex;
     flex-direction: column;
-    background: #060b16;
-    color: #fff5fb;
+    background: #07060f;
+    color: #f8fafc;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    overflow: hidden;
 }
-
-/* Header Cyber Glass */
 header {
-    padding: 12px 16px;
-    background: linear-gradient(180deg, rgba(16, 26, 48, 0.96) 0%, rgba(9, 14, 28, 0.96) 100%);
-    border-bottom: 1.5px solid rgba(56, 189, 248, 0.45);
-    box-shadow: 0 4px 24px rgba(14, 165, 233, 0.2), inset 0 -1px 0 rgba(192, 132, 252, 0.25);
+    padding: 13px 18px;
+    background: rgba(16, 14, 30, 0.72);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
     display: flex;
     justify-content: space-between;
     align-items: center;
     position: relative;
     z-index: 2;
-}
-header::after {
-    content: "";
-    position: absolute;
-    bottom: -2px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 140px;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, #22d3ee, #c084fc, transparent);
 }
 .header-title {
     display: flex;
@@ -224,8 +215,8 @@ header::after {
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 12px rgba(16, 185, 129, 0.95);
+    background: #34d399;
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.9);
     flex-shrink: 0;
 }
 .title-text {
@@ -238,54 +229,52 @@ header::after {
     color: #ffffff;
     font-weight: 800;
     font-size: 16px;
+    letter-spacing: 0.2px;
 }
 .title-sub {
-    color: #94a3b8;
-    font-size: 11.5px;
+    color: #d8b4fe;
+    font-size: 12px;
     font-weight: 600;
 }
 #online-count {
-    font-size: 12px;
-    background: rgba(8, 22, 42, 0.85);
-    border: 1.5px solid rgba(34, 211, 238, 0.75);
-    box-shadow: inset 0 0 12px rgba(34, 211, 238, 0.22), 0 0 14px rgba(34, 211, 238, 0.22);
-    padding: 6px 13px;
-    border-radius: 10px;
-    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    font-size: 12.5px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(165, 243, 252, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 14px rgba(0, 0, 0, 0.22);
+    padding: 6px 14px;
+    border-radius: 999px;
     color: #e0f2fe;
     font-weight: 700;
 }
 
-/* Chat Stage + Animated Neon Hearts Canvas */
-.chat-stage {
-    flex: 1;
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    background: #060b16;
-}
-#hearts-canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 0;
-    pointer-events: none;
-    display: block;
-}
+/* خلفية فنية ناعمة بدون أي صورة خارجية (مستوحاة من الخيارات الثلاثة) */
 #box {
     flex: 1;
     overflow-y: auto;
-    padding: 18px 15px 22px;
+    padding: 20px 16px 24px;
     display: flex;
     flex-direction: column;
     gap: 16px;
     position: relative;
-    z-index: 1;
+    background:
+        radial-gradient(ellipse 75% 50% at 15% 12%, rgba(168, 85, 247, 0.24) 0%, transparent 65%),
+        radial-gradient(ellipse 70% 55% at 88% 34%, rgba(236, 72, 153, 0.18) 0%, transparent 68%),
+        radial-gradient(ellipse 80% 60% at 50% 92%, rgba(34, 211, 238, 0.16) 0%, transparent 70%),
+        linear-gradient(180deg, #0b0818 0%, #0d0a1d 48%, #070914 100%);
+}
+#box::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(circle at 50% 45%, black 35%, transparent 95%);
 }
 
-/* Intro Heart Overlay */
 #intro-heart-overlay {
     display: none;
     position: fixed;
@@ -295,13 +284,18 @@ header::after {
     user-select: none;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle, rgba(16, 24, 54, 0.52) 0%, rgba(19, 8, 38, 0.24) 55%, transparent 78%);
-    backdrop-filter: blur(2px);
+    background: radial-gradient(circle, rgba(16, 24, 54, 0.56) 0%, rgba(19, 8, 38, 0.25) 55%, transparent 78%);
+    backdrop-filter: blur(3px);
     opacity: 0;
     transition: opacity 0.6s ease;
 }
-#intro-heart-overlay.show { display: flex; opacity: 0.92; }
-#intro-heart-overlay.hide { opacity: 0; }
+#intro-heart-overlay.show {
+    display: flex;
+    opacity: 0.94;
+}
+#intro-heart-overlay.hide {
+    opacity: 0;
+}
 .intro-heart-stage {
     position: relative;
     width: min(88vw, 370px);
@@ -318,12 +312,13 @@ header::after {
 }
 .intro-heart-outer { stroke-dasharray: 640; stroke-dashoffset: 640; }
 .intro-heart-inner { stroke-dasharray: 520; stroke-dashoffset: 520; }
-.intro-heart-ring { stroke-dasharray: 460; stroke-dashoffset: 460; }
+.intro-heart-ring  { stroke-dasharray: 460; stroke-dashoffset: 460; }
 .intro-heart-svg-text { opacity: 0; transform-box: fill-box; transform-origin: center; }
 #intro-heart-overlay.play .intro-heart-outer { animation: drawNeonHeart 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 #intro-heart-overlay.play .intro-heart-inner { animation: drawNeonHeartInner 1.25s 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-#intro-heart-overlay.play .intro-heart-ring { animation: drawHaloRing 1.4s 0.15s ease-out forwards; }
+#intro-heart-overlay.play .intro-heart-ring  { animation: drawHaloRing 1.4s 0.15s ease-out forwards; }
 #intro-heart-overlay.play .intro-heart-svg-text { animation: revealHeartMonogram 3.1s ease forwards; }
+
 @keyframes drawNeonHeart { 0% { stroke-dashoffset: 640; } 100% { stroke-dashoffset: 0; } }
 @keyframes drawNeonHeartInner { 0% { stroke-dashoffset: 520; } 100% { stroke-dashoffset: 0; } }
 @keyframes drawHaloRing { 0% { stroke-dashoffset: 460; opacity: 0.2; } 100% { stroke-dashoffset: 0; opacity: 0.65; } }
@@ -334,38 +329,58 @@ header::after {
     82% { opacity: 1; transform: scale(1) translateY(0); }
     100% { opacity: 0; transform: scale(0.95) translateY(-2px); }
 }
+@keyframes floatHeart {
+    0%, 100% { transform: translateY(0px) scale(1); }
+    50% { transform: translateY(-3px) scale(1.08); }
+}
 
-/* Cyber Glass Message Cards */
+/* بطاقات زجاجية هندسية مستوحاة من الصورة */
 .msg {
-    background: linear-gradient(155deg, rgba(10, 32, 58, 0.84) 0%, rgba(12, 20, 42, 0.9) 100%);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1.5px solid rgba(34, 211, 238, 0.82);
+    background: linear-gradient(145deg, rgba(30, 34, 62, 0.68) 0%, rgba(19, 21, 42, 0.78) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.13);
     box-shadow:
-        inset 0 0 16px rgba(34, 211, 238, 0.2),
-        0 0 20px rgba(34, 211, 238, 0.24);
-    padding: 12px 15px;
-    border-radius: 14px;
-    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 10px 26px rgba(0, 0, 0, 0.32);
+    padding: 13px 16px;
+    border-radius: 20px 20px 6px 20px;
     max-width: 82%;
-    min-width: 140px;
+    min-width: 120px;
     align-self: flex-end;
     overflow-wrap: anywhere;
-    transition: transform 0.15s ease;
+    transition: transform 0.16s ease;
     touch-action: pan-y;
     user-select: none;
     position: relative;
     z-index: 1;
 }
+.msg::before {
+    content: "✦";
+    position: absolute;
+    top: -8px;
+    right: 12px;
+    font-size: 11px;
+    color: #67e8f9;
+    opacity: 0.85;
+    animation: floatHeart 3s ease-in-out infinite;
+}
 .msg.me {
     align-self: flex-start;
-    background: linear-gradient(155deg, rgba(58, 17, 74, 0.86) 0%, rgba(28, 14, 48, 0.92) 100%);
-    border: 1.5px solid rgba(217, 70, 239, 0.88);
+    border-radius: 20px 20px 20px 6px;
+    background: linear-gradient(145deg, rgba(134, 62, 168, 0.42) 0%, rgba(56, 26, 92, 0.72) 100%);
+    border: 1px solid rgba(244, 114, 182, 0.32);
     box-shadow:
-        inset 0 0 18px rgba(217, 70, 239, 0.24),
-        0 0 22px rgba(192, 132, 252, 0.28);
-    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        0 12px 30px rgba(168, 85, 247, 0.18);
 }
+.msg.me::before {
+    content: "♡";
+    right: auto;
+    left: 12px;
+    color: #f9a8d4;
+}
+
 .msg-top {
     display: flex;
     justify-content: space-between;
@@ -376,61 +391,54 @@ header::after {
 .sender-name {
     font-size: 12px;
     font-weight: 700;
-    color: #7dd3fc;
+    color: #a5f3fc;
 }
 .msg.me .sender-name {
-    color: #f0abfc;
+    color: #fbcfe8;
 }
 .msg-img {
     display: block;
     max-width: 100%;
     width: auto;
     max-height: 230px;
-    border-radius: 10px;
+    border-radius: 14px;
     margin-top: 6px;
     margin-bottom: 4px;
     object-fit: cover;
     cursor: pointer;
-    border: 1px solid rgba(34, 211, 238, 0.45);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
 }
 .msg-text {
     display: block;
-    font-size: 15px;
-    line-height: 1.52;
+    font-size: 15.5px;
+    line-height: 1.55;
     white-space: pre-wrap;
-    color: #f8fafc;
+    color: #ffffff;
     margin-top: 4px;
 }
 .reply-box {
-    background: linear-gradient(90deg, rgba(14, 165, 233, 0.34) 0%, rgba(15, 23, 42, 0.72) 100%);
-    border-right: 3px solid #22d3ee;
-    border-bottom: 1px solid rgba(34, 211, 238, 0.25);
+    background: rgba(255, 255, 255, 0.06);
+    border-right: 3px solid #f472b6;
+    border-radius: 11px;
     padding: 7px 10px;
-    border-radius: 8px;
     margin-bottom: 8px;
-    font-size: 12px;
-    color: #e0f2fe;
+    font-size: 12.5px;
+    color: #f1f5f9;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-}
-.msg.me .reply-box {
-    background: linear-gradient(90deg, rgba(192, 132, 252, 0.3) 0%, rgba(24, 14, 42, 0.76) 100%);
-    border-right-color: #e879f9;
-    border-bottom-color: rgba(232, 121, 249, 0.25);
+    gap: 3px;
 }
 .reply-head {
     display: flex;
     align-items: center;
     gap: 5px;
-    color: #bae6fd;
+    color: #f9a8d4;
     font-weight: 700;
     font-size: 11.5px;
 }
-.msg.me .reply-head { color: #f5d0fe; }
 .reply-snippet {
-    color: #f1f5f9;
+    color: #e2e8f0;
     white-space: pre-wrap;
     overflow: hidden;
     display: -webkit-box;
@@ -438,40 +446,36 @@ header::after {
     -webkit-box-orient: vertical;
 }
 .del-btn {
-    background: rgba(15, 23, 42, 0.8);
-    color: #cbd5e1;
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    border-radius: 7px;
-    padding: 2px 6px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    padding: 3px 7px;
     font-size: 11.5px;
     cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     transition: transform 0.15s ease, background 0.15s ease;
 }
 .del-btn:hover {
-    background: rgba(220, 38, 38, 0.25);
-    color: #fecaca;
-    border-color: rgba(248, 113, 113, 0.6);
+    background: rgba(239, 68, 68, 0.25);
+    border-color: rgba(248, 113, 113, 0.5);
     transform: scale(1.06);
 }
 .time {
     display: block;
     font-size: 11px;
-    color: rgba(203, 213, 225, 0.88);
-    margin-top: 5px;
-    text-align: right;
-    direction: ltr;
+    color: rgba(226, 232, 240, 0.72);
+    margin-top: 6px;
+    text-align: left;
 }
 
 #reply-bar, #img-preview-bar {
     display: none;
     justify-content: space-between;
     align-items: center;
-    background: rgba(10, 18, 36, 0.96);
-    border-top: 1px solid rgba(34, 211, 238, 0.35);
-    border-right: 4px solid #22d3ee;
+    background: rgba(18, 14, 34, 0.88);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-right: 3px solid #e879f9;
     padding: 9px 14px;
     gap: 10px;
     font-size: 13px;
@@ -484,9 +488,9 @@ header::after {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: #e0f2fe;
+    color: #f8fafc;
 }
-#reply-preview b { color: #22d3ee; }
+#reply-preview b { color: #f472b6; }
 .img-thumb-wrap {
     display: flex;
     align-items: center;
@@ -497,9 +501,9 @@ header::after {
 #img-draft-thumb {
     width: 44px;
     height: 44px;
-    border-radius: 8px;
+    border-radius: 10px;
     object-fit: cover;
-    border: 1px solid rgba(34, 211, 238, 0.55);
+    border: 1px solid rgba(103, 232, 249, 0.45);
     flex-shrink: 0;
 }
 #img-draft-info {
@@ -510,9 +514,9 @@ header::after {
     text-overflow: ellipsis;
 }
 .small-cancel-btn {
-    background: #172544;
+    background: rgba(255, 255, 255, 0.1);
     color: #ffffff;
-    border: 1px solid rgba(34, 211, 238, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 8px;
     padding: 5px 10px;
     font-size: 12px;
@@ -520,24 +524,24 @@ header::after {
     flex-shrink: 0;
 }
 
-/* Cyber Footer Input */
 #foot {
     display: flex;
     gap: 9px;
     padding: 12px 14px;
-    background: linear-gradient(180deg, rgba(10, 17, 34, 0.96) 0%, rgba(5, 9, 20, 0.99) 100%);
-    border-top: 1.5px solid rgba(168, 85, 247, 0.45);
+    background: rgba(12, 10, 24, 0.82);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
     align-items: center;
     position: relative;
     z-index: 2;
 }
 #img-btn {
-    border: 1.5px solid rgba(34, 211, 238, 0.75);
-    border-radius: 10px;
-    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-    background: rgba(12, 24, 48, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.07);
     color: #ffffff;
-    width: 48px;
+    width: 46px;
     height: 46px;
     font-size: 18px;
     display: inline-flex;
@@ -545,52 +549,58 @@ header::after {
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
+    transition: background 0.15s ease, transform 0.15s ease;
 }
+#img-btn:hover { background: rgba(255, 255, 255, 0.13); }
+#img-btn:active { transform: scale(0.95); }
+
 textarea {
     min-width: 0;
     flex: 1;
-    padding: 11px 15px;
-    border-radius: 10px;
-    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-    border: 1.5px solid rgba(148, 163, 184, 0.45);
-    background: rgba(13, 22, 42, 0.92);
-    color: #f8fafc;
+    padding: 11px 16px;
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
     font-size: 15px;
     resize: none;
     max-height: 120px;
     font-family: inherit;
     line-height: 1.35;
     outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 textarea:focus {
-    border-color: #22d3ee;
-    box-shadow: 0 0 14px rgba(34, 211, 238, 0.28);
+    border-color: rgba(232, 121, 249, 0.65);
+    box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.16);
 }
 #send-btn {
-    border: 1.5px solid rgba(165, 243, 252, 0.75);
-    border-radius: 10px;
-    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-    background: linear-gradient(135deg, #06b6d4 0%, #9333ea 100%);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 22px;
+    background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
     color: #ffffff;
     padding: 0 18px;
-    font-size: 14.5px;
-    font-weight: 800;
+    font-size: 14px;
+    font-weight: 700;
     cursor: pointer;
     height: 46px;
     display: inline-flex;
     align-items: center;
     gap: 6px;
     flex-shrink: 0;
-    box-shadow: 0 0 18px rgba(147, 51, 234, 0.45);
+    box-shadow: 0 8px 22px rgba(168, 85, 247, 0.35);
+    transition: transform 0.15s ease, filter 0.15s ease;
 }
-#send-btn:active { transform: scale(0.97); }
+#send-btn:hover { filter: brightness(1.08); }
+#send-btn:active { transform: scale(0.96); }
 
 #lightbox {
     display: none;
     position: fixed;
     inset: 0;
     z-index: 100000;
-    background: rgba(6, 9, 18, 0.94);
+    background: rgba(6, 5, 12, 0.92);
+    backdrop-filter: blur(8px);
     align-items: center;
     justify-content: center;
     padding: 18px;
@@ -599,28 +609,32 @@ textarea:focus {
 #lightbox img {
     max-width: 96vw;
     max-height: 88vh;
-    border-radius: 14px;
-    border: 1.5px solid rgba(34, 211, 238, 0.55);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75);
 }
 
 #auth-screen {
     position: fixed;
     inset: 0;
-    background: radial-gradient(circle at top, #122142 0%, #060a14 75%);
+    background:
+        radial-gradient(ellipse 70% 50% at 25% 20%, rgba(168, 85, 247, 0.24) 0%, transparent 65%),
+        radial-gradient(ellipse 70% 50% at 80% 80%, rgba(34, 211, 238, 0.16) 0%, transparent 65%),
+        #07060f;
     z-index: 99999;
     display: flex;
     justify-content: center;
     align-items: center;
 }
 .auth-card {
-    background: rgba(11, 20, 40, 0.95);
-    border: 1.5px solid rgba(34, 211, 238, 0.55);
-    box-shadow: 0 0 28px rgba(147, 51, 234, 0.25);
+    background: rgba(20, 17, 38, 0.82);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 45px rgba(0, 0, 0, 0.55);
     width: 90%;
     max-width: 350px;
-    padding: 25px;
-    border-radius: 16px;
-    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+    padding: 26px;
+    border-radius: 24px;
     display: flex;
     flex-direction: column;
     gap: 15px;
@@ -630,22 +644,25 @@ textarea:focus {
     width: 100%;
     text-align: center;
     padding: 12px;
-    border-radius: 10px;
-    border: 1px solid rgba(34, 211, 238, 0.4);
-    background: #070d1b;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.05);
     color: white;
     font-size: 16px;
+    outline: none;
 }
+.auth-card input:focus { border-color: #e879f9; }
 .auth-card button {
-    border: 1px solid rgba(165, 243, 252, 0.7);
-    border-radius: 10px;
-    background: linear-gradient(135deg, #06b6d4 0%, #9333ea 100%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 14px;
+    background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
     color: white;
     padding: 12px;
     font-size: 15px;
     font-weight: bold;
     cursor: pointer;
     height: 48px;
+    box-shadow: 0 8px 24px rgba(168, 85, 247, 0.35);
 }
 
 #chat-container {
@@ -677,6 +694,7 @@ textarea:focus {
                     <stop offset="100%" stop-color="rgba(15, 10, 32, 0.02)"/>
                 </radialGradient>
             </defs>
+
             <circle class="intro-heart-ring" cx="120" cy="108" r="78" stroke="url(#neonInnerStroke)" stroke-width="1.2" stroke-dasharray="6 8" opacity="0.55"/>
             <path d="M120 184 C120 184 34 130 34 68 C34 40 56 23 82 23 C99 23 112 32 120 46 C128 32 141 23 158 23 C184 23 206 40 206 68 C206 130 120 184 120 184 Z" fill="url(#neonHeartCore)"/>
             <path class="intro-heart-outer" d="M120 184 C120 184 34 130 34 68 C34 40 56 23 82 23 C99 23 112 32 120 46 C128 32 141 23 158 23 C184 23 206 40 206 68 C206 130 120 184 120 184 Z" stroke="url(#neonHeartStroke)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -699,7 +717,7 @@ textarea:focus {
         <input id="pass-input" type="password" placeholder="비밀번호 " autocomplete="off">
         <input id="name-input" type="text" maxlength="20" placeholder="여권 " autocomplete="off">
         <button onclick="login()">Enter</button>
-        <p id="error" style="color: #ef4444; margin:0;"></p>
+        <p id="error" style="color: #f87171; margin:0;"></p>
     </div>
 </div>
 
@@ -709,16 +727,13 @@ textarea:focus {
             <span class="status-dot"></span>
             <div class="title-text">
                 <span class="title-main">شات آمن</span>
-                <span class="title-sub">غرفة محادثة • مشفّر 🔒</span>
+                <span class="title-sub">غرفة محادثة • 텐요요</span>
             </div>
         </div>
         <span id="online-count">👥 متصلين: 0</span>
     </header>
 
-    <div class="chat-stage">
-        <canvas id="hearts-canvas"></canvas>
-        <div id="box"></div>
-    </div>
+    <div id="box"></div>
 
     <div id="reply-bar">
         <div id="reply-preview" dir="auto"></div>
@@ -737,7 +752,7 @@ textarea:focus {
         <input type="file" id="img-input" accept="image/jpeg,image/png,image/webp,image/jpg" style="display:none" onchange="handleImageSelect(event)">
         <button id="img-btn" type="button" title="إرسال صورة" onclick="pickingImage = true; document.getElementById('img-input').click()">🖼️</button>
         <textarea id="m" dir="auto" rows="1" maxlength="1000" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendText();}"></textarea>
-        <button id="send-btn" onclick="sendText()">إرسال ↗</button>
+        <button id="send-btn" onclick="sendText()">➤ إرسال</button>
     </div>
 </div>
 
@@ -753,130 +768,13 @@ let blurLockTimer = null;
 let introTimer = null;
 let hideTimer = null;
 let repeatEveryTwoMinTimer = null;
-let heartsAnimId = null;
 const TWO_MINUTES_MS = 1 * 60 * 1000;
 const MAX_RAW_MB = 15;
 const MAX_SIDE = 900;
 const JPEG_QUALITY = 0.65;
 
 const box = document.getElementById('box');
-const heartsCanvas = document.getElementById('hearts-canvas');
 const introOverlay = document.getElementById('intro-heart-overlay');
-
-const heartColors = [
-    'rgba(34, 211, 238, 0.55)',
-    'rgba(244, 114, 182, 0.55)',
-    'rgba(192, 132, 252, 0.55)',
-    'rgba(232, 121, 249, 0.45)'
-];
-let heartsList = [];
-
-function drawHeartPath(ctx, cx, cy, size) {
-    ctx.beginPath();
-    ctx.moveTo(cx, cy + size * 0.35);
-    ctx.bezierCurveTo(cx - size * 0.95, cy - size * 0.35, cx - size * 0.55, cy - size * 1.05, cx, cy - size * 0.42);
-    ctx.bezierCurveTo(cx + size * 0.55, cy - size * 1.05, cx + size * 0.95, cy - size * 0.35, cx, cy + size * 0.35);
-    ctx.closePath();
-}
-
-function initHearts(w, h) {
-    const count = Math.max(18, Math.min(36, Math.floor((w * h) / 24000)));
-    heartsList = Array.from({ length: count }, (_, i) => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        size: 10 + Math.random() * 16,
-        speedY: 0.25 + Math.random() * 0.55,
-        drift: (Math.random() - 0.5) * 0.4,
-        phase: Math.random() * Math.PI * 2,
-        color: heartColors[i % heartColors.length],
-        filled: i % 3 === 0
-    }));
-}
-
-function renderHeartsLoop() {
-    if (!token) return;
-    const parent = heartsCanvas.parentElement;
-    const w = Math.max(1, parent.clientWidth);
-    const h = Math.max(1, parent.clientHeight);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    if (heartsCanvas.width !== w * dpr || heartsCanvas.height !== h * dpr) {
-        heartsCanvas.width = w * dpr;
-        heartsCanvas.height = h * dpr;
-        initHearts(w, h);
-    }
-
-    const ctx = heartsCanvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    // Base cyber gradient
-    const bg = ctx.createLinearGradient(0, 0, w, h);
-    bg.addColorStop(0, '#071126');
-    bg.addColorStop(0.5, '#121233');
-    bg.addColorStop(1, '#1d0c2e');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    // Soft neon radial glow
-    const glow = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.45, Math.max(w, h) * 0.65);
-    glow.addColorStop(0, 'rgba(192, 132, 252, 0.14)');
-    glow.addColorStop(0.55, 'rgba(34, 211, 238, 0.08)');
-    glow.addColorStop(1, 'rgba(6, 11, 22, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
-
-    // Subtle cyber grid
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
-    ctx.lineWidth = 1;
-    const step = 44;
-    for (let x = 0; x <= w; x += step) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
-        ctx.stroke();
-    }
-    for (let y = 0; y <= h; y += step) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-    }
-
-    // Floating neon hearts
-    for (const hr of heartsList) {
-        hr.y -= hr.speedY;
-        hr.x += Math.sin(hr.phase + hr.y * 0.015) * hr.drift;
-        if (hr.y < -30) {
-            hr.y = h + 30;
-            hr.x = Math.random() * w;
-        }
-        ctx.save();
-        drawHeartPath(ctx, hr.x, hr.y, hr.size);
-        if (hr.filled) {
-            ctx.fillStyle = hr.color.replace('0.55', '0.14').replace('0.45', '0.12');
-            ctx.fill();
-        }
-        ctx.strokeStyle = hr.color;
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-        ctx.restore();
-    }
-
-    heartsAnimId = requestAnimationFrame(renderHeartsLoop);
-}
-
-function startHeartsBg() {
-    stopHeartsBg();
-    heartsList = [];
-    heartsAnimId = requestAnimationFrame(renderHeartsLoop);
-}
-
-function stopHeartsBg() {
-    if (heartsAnimId) {
-        cancelAnimationFrame(heartsAnimId);
-        heartsAnimId = null;
-    }
-}
 
 function openLightbox(src) {
     const lb = document.getElementById('lightbox');
@@ -929,10 +827,7 @@ function setReply(msgObj) {
     const previewText = msgObj.text
         ? String(msgObj.text).slice(0, 80)
         : (msgObj.image ? '📷 صورة' : '');
-    replyingTo = {
-        name: msgObj.name,
-        text: previewText
-    };
+    replyingTo = { name: msgObj.name, text: previewText };
     const preview = document.getElementById('reply-preview');
     preview.replaceChildren();
 
@@ -1034,9 +929,7 @@ async function handleImageSelect(event) {
 }
 
 function attachSwipeReply(el, msgObj) {
-    let startX = 0;
-    let currentX = 0;
-    let swiping = false;
+    let startX = 0, currentX = 0, swiping = false;
 
     el.addEventListener('touchstart', (e) => {
         if (e.target.closest('.del-btn') || e.target.closest('.msg-img')) return;
@@ -1059,9 +952,7 @@ function attachSwipeReply(el, msgObj) {
         if (!swiping) return;
         swiping = false;
         el.style.transform = '';
-        if (Math.abs(currentX) >= 45) {
-            setReply(msgObj);
-        }
+        if (Math.abs(currentX) >= 45) setReply(msgObj);
         currentX = 0;
     });
 }
@@ -1091,8 +982,6 @@ function lockScreen() {
     localStorage.removeItem('chatToken');
     localStorage.removeItem('chatName');
 
-    stopHeartsBg();
-
     token = '';
     name = '';
     lastData = '';
@@ -1110,9 +999,7 @@ function lockScreen() {
     document.getElementById('chat-container').style.display = 'none';
     document.getElementById('auth-screen').style.display = 'flex';
 
-    if (currentToken) {
-        notifyServerLock(currentToken);
-    }
+    if (currentToken) notifyServerLock(currentToken);
 }
 
 lockScreen();
@@ -1159,9 +1046,7 @@ async function login() {
         document.getElementById('auth-screen').style.display = 'none';
         document.getElementById('chat-container').style.display = 'flex';
 
-        startHeartsBg();
         startHeartSchedule();
-
         lastData = '';
         load();
     } catch (e) {
@@ -1170,56 +1055,36 @@ async function login() {
 }
 
 function handleInstantExitGuard() {
-    if (!token) return;
-    if (pickingImage) return;
+    if (!token || pickingImage) return;
     lockScreen();
 }
 
-document.addEventListener('visibilitychange', function() {
-    if (document.hidden) {
-        handleInstantExitGuard();
-    } else if (!token) {
-        lockScreen();
-    }
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) handleInstantExitGuard();
+    else if (!token) lockScreen();
 });
 
-window.addEventListener('blur', function() {
+window.addEventListener('blur', () => {
     if (!token || pickingImage) return;
     clearTimeout(blurLockTimer);
     blurLockTimer = setTimeout(() => {
-        if (token && !pickingImage && !document.hasFocus()) {
-            lockScreen();
-        }
+        if (token && !pickingImage && !document.hasFocus()) lockScreen();
     }, 120);
 });
 
-window.addEventListener('focus', function() {
+window.addEventListener('focus', () => {
     clearTimeout(blurLockTimer);
     blurLockTimer = null;
-    if (!token) {
-        lockScreen();
-    }
+    if (!token) lockScreen();
 });
 
-window.addEventListener('pagehide', function() {
-    handleInstantExitGuard();
-});
-
-window.addEventListener('pageshow', function(event) {
-    if (event.persisted || !token) {
-        lockScreen();
-    }
-});
-
-window.addEventListener('freeze', function() {
-    handleInstantExitGuard();
-});
+window.addEventListener('pagehide', handleInstantExitGuard);
+window.addEventListener('pageshow', (e) => { if (e.persisted || !token) lockScreen(); });
+window.addEventListener('freeze', handleInstantExitGuard);
 
 async function deleteMsg(id) {
     try {
-        await api('/delete/' + encodeURIComponent(id), {
-            method: 'DELETE'
-        });
+        await api('/delete/' + encodeURIComponent(id), { method: 'DELETE' });
         lastData = '';
         load();
     } catch (e) {
@@ -1235,12 +1100,10 @@ async function load() {
             api('/messages', { cache: 'no-store' }),
             api('/online', { cache: 'no-store' })
         ]);
-
         if (!token) return;
 
         const data = await msgRes.json();
         const onlineData = await onlineRes.json();
-
         if (!token) return;
 
         document.getElementById('online-count').textContent = '👥 متصلين: ' + onlineData.count;
@@ -1259,16 +1122,13 @@ async function load() {
                 if (d.replyTo && d.replyTo.name) {
                     const rBox = document.createElement('div');
                     rBox.className = 'reply-box';
-
                     const rHead = document.createElement('div');
                     rHead.className = 'reply-head';
                     rHead.textContent = '↩ رد على ' + d.replyTo.name;
-
                     const rTxt = document.createElement('div');
                     rTxt.className = 'reply-snippet';
                     rTxt.setAttribute('dir', 'auto');
                     rTxt.textContent = d.replyTo.text || '';
-
                     rBox.appendChild(rHead);
                     rBox.appendChild(rTxt);
                     msg.appendChild(rBox);
@@ -1276,7 +1136,6 @@ async function load() {
 
                 const top = document.createElement('div');
                 top.className = 'msg-top';
-
                 const username = document.createElement('span');
                 username.className = 'sender-name';
                 username.textContent = d.name;
@@ -1290,7 +1149,6 @@ async function load() {
                     delBtn.onclick = () => deleteMsg(d.id);
                     top.appendChild(delBtn);
                 }
-
                 msg.appendChild(top);
 
                 if (d.image) {
@@ -1300,10 +1158,7 @@ async function load() {
                     imgEl.loading = 'lazy';
                     imgEl.decoding = 'async';
                     imgEl.alt = 'صورة مرسلة';
-                    imgEl.onclick = (e) => {
-                        e.stopPropagation();
-                        openLightbox(d.image);
-                    };
+                    imgEl.onclick = (e) => { e.stopPropagation(); openLightbox(d.image); };
                     msg.appendChild(imgEl);
                 }
 
@@ -1318,8 +1173,8 @@ async function load() {
                 const time = document.createElement('span');
                 time.className = 'time';
                 time.textContent = d.time || '';
-
                 msg.appendChild(time);
+
                 attachSwipeReply(msg, d);
                 box.appendChild(msg);
             });
@@ -1339,16 +1194,11 @@ async function sendText() {
     const input = document.getElementById('m');
     const text = input.value.trim();
     const imageToSend = draftImage;
-
     if (!text && !imageToSend) return;
 
     const payload = { text, name };
-    if (imageToSend) {
-        payload.image = imageToSend;
-    }
-    if (replyingTo) {
-        payload.replyTo = replyingTo;
-    }
+    if (imageToSend) payload.image = imageToSend;
+    if (replyingTo) payload.replyTo = replyingTo;
 
     input.value = '';
     clearReply();
@@ -1381,18 +1231,13 @@ app.get('/messages', auth, (req, res) => {
 app.post('/send', auth, (req, res) => {
     const safeText = typeof req.body.text === 'string' ? req.body.text.trim().slice(0, 1000) : '';
     const safeImage = sanitizeImageDataUrl(req.body.image);
-
-    if (!safeText && !safeImage) {
-        return res.status(400).json({ error: 'Empty message' });
-    }
+    if (!safeText && !safeImage) return res.status(400).json({ error: 'Empty message' });
 
     let safeReply = null;
     if (req.body.replyTo && typeof req.body.replyTo === 'object') {
         const rName = String(req.body.replyTo.name || '').trim().slice(0, 20);
         const rText = String(req.body.replyTo.text || '').trim().slice(0, 80);
-        if (rName && rText) {
-            safeReply = { name: rName, text: rText };
-        }
+        if (rName && rText) safeReply = { name: rName, text: rText };
     }
 
     cleanMessages();
@@ -1406,16 +1251,10 @@ app.post('/send', auth, (req, res) => {
         image: safeImage,
         replyTo: safeReply,
         timestamp: now,
-        time: new Date(now).toLocaleTimeString('ar-IQ', {
-            hour: '2-digit',
-            minute: '2-digit'
-        })
+        time: new Date(now).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })
     });
 
-    if (messages.length > MAX_MESSAGES) {
-        messages = messages.slice(-MAX_MESSAGES);
-    }
-
+    if (messages.length > MAX_MESSAGES) messages = messages.slice(-MAX_MESSAGES);
     saveMessages();
     res.json({ status: 'ok' });
 });
@@ -1424,15 +1263,8 @@ app.post('/send', auth, (req, res) => {
 app.delete('/delete/:id', auth, (req, res) => {
     const msgId = req.params.id;
     const index = messages.findIndex(m => m.id === msgId);
-
-    if (index === -1) {
-        return res.status(404).json({ error: 'Message not found' });
-    }
-
-    if (messages[index].name !== req.userName) {
-        return res.status(403).json({ error: 'Forbidden' });
-    }
-
+    if (index === -1) return res.status(404).json({ error: 'Message not found' });
+    if (messages[index].name !== req.userName) return res.status(403).json({ error: 'Forbidden' });
     messages.splice(index, 1);
     saveMessages();
     res.json({ status: 'deleted' });
