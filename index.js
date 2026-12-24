@@ -188,18 +188,15 @@ body {
     height: 100dvh;
     display: flex;
     flex-direction: column;
-    background: #07060f;
-    color: #f8fafc;
+    background: #090612;
+    color: #fff5fb;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    overflow: hidden;
 }
 header {
     padding: 13px 18px;
-    background: rgba(16, 14, 30, 0.72);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    background: linear-gradient(180deg, #1a0c2e 0%, #0e071a 100%);
+    border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+    box-shadow: 0 4px 24px rgba(168, 85, 247, 0.18);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -212,11 +209,11 @@ header {
     gap: 10px;
 }
 .status-dot {
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
-    background: #34d399;
-    box-shadow: 0 0 12px rgba(52, 211, 153, 0.9);
+    background: #22c55e;
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.85);
     flex-shrink: 0;
 }
 .title-text {
@@ -229,52 +226,40 @@ header {
     color: #ffffff;
     font-weight: 800;
     font-size: 16px;
-    letter-spacing: 0.2px;
 }
 .title-sub {
-    color: #d8b4fe;
+    color: #e879f9;
     font-size: 12px;
     font-weight: 600;
 }
 #online-count {
     font-size: 12.5px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(165, 243, 252, 0.28);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 14px rgba(0, 0, 0, 0.22);
+    background: rgba(15, 23, 42, 0.75);
+    border: 1.5px solid #22d3ee;
+    box-shadow: inset 0 0 12px rgba(34, 211, 238, 0.22), 0 0 14px rgba(34, 211, 238, 0.28);
     padding: 6px 14px;
     border-radius: 999px;
     color: #e0f2fe;
     font-weight: 700;
 }
-
-/* خلفية فنية ناعمة بدون أي صورة خارجية (مستوحاة من الخيارات الثلاثة) */
 #box {
     flex: 1;
     overflow-y: auto;
-    padding: 20px 16px 24px;
+    padding: 18px 16px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 18px;
     position: relative;
-    background:
-        radial-gradient(ellipse 75% 50% at 15% 12%, rgba(168, 85, 247, 0.24) 0%, transparent 65%),
-        radial-gradient(ellipse 70% 55% at 88% 34%, rgba(236, 72, 153, 0.18) 0%, transparent 68%),
-        radial-gradient(ellipse 80% 60% at 50% 92%, rgba(34, 211, 238, 0.16) 0%, transparent 70%),
-        linear-gradient(180deg, #0b0818 0%, #0d0a1d 48%, #070914 100%);
-}
-#box::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
+    background-color: #090612;
     background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
-    background-size: 48px 48px;
-    mask-image: radial-gradient(circle at 50% 45%, black 35%, transparent 95%);
+        radial-gradient(circle at 18% 22%, rgba(34, 211, 238, 0.12) 0%, transparent 38%),
+        radial-gradient(circle at 82% 35%, rgba(217, 70, 239, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 50% 80%, rgba(139, 92, 246, 0.12) 0%, transparent 45%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23a855f7' stroke-opacity='0.14' stroke-width='1.5'%3E%3Cpath d='M36 44c0-7 11-7 11 0 0 6-11 12-11 12s-11-6-11-12z'/%3E%3Cpath d='M178 96c0-8 13-8 13 0 0 7-13 14-13 14s-13-7-13-14z'/%3E%3Cpath d='M62 176c0-6 9-6 9 0 0 5-9 10-9 10s-9-5-9-10z'/%3E%3C/g%3E%3Cg fill='%2338bdf8' fill-opacity='0.11'%3E%3Cellipse cx='124' cy='46' rx='4' ry='5.5'/%3E%3Cellipse cx='134' cy='43' rx='3.5' ry='5'/%3E%3Cellipse cx='142' cy='48' rx='3.5' ry='5'/%3E%3Cellipse cx='133' cy='55' rx='7' ry='5.5'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 100% 100%, 100% 100%, 100% 100%, 42px 42px, 42px 42px, 220px 220px;
 }
-
 #intro-heart-overlay {
     display: none;
     position: fixed;
@@ -284,14 +269,14 @@ header {
     user-select: none;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle, rgba(16, 24, 54, 0.56) 0%, rgba(19, 8, 38, 0.25) 55%, transparent 78%);
-    backdrop-filter: blur(3px);
+    background: radial-gradient(circle, rgba(16, 24, 54, 0.52) 0%, rgba(19, 8, 38, 0.24) 55%, transparent 78%);
+    backdrop-filter: blur(2px);
     opacity: 0;
     transition: opacity 0.6s ease;
 }
 #intro-heart-overlay.show {
     display: flex;
-    opacity: 0.94;
+    opacity: 0.92;
 }
 #intro-heart-overlay.hide {
     opacity: 0;
@@ -310,18 +295,47 @@ header {
     overflow: visible;
     filter: drop-shadow(0 0 18px rgba(34, 211, 238, 0.45)) drop-shadow(0 0 32px rgba(232, 121, 249, 0.55));
 }
-.intro-heart-outer { stroke-dasharray: 640; stroke-dashoffset: 640; }
-.intro-heart-inner { stroke-dasharray: 520; stroke-dashoffset: 520; }
-.intro-heart-ring  { stroke-dasharray: 460; stroke-dashoffset: 460; }
-.intro-heart-svg-text { opacity: 0; transform-box: fill-box; transform-origin: center; }
-#intro-heart-overlay.play .intro-heart-outer { animation: drawNeonHeart 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-#intro-heart-overlay.play .intro-heart-inner { animation: drawNeonHeartInner 1.25s 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-#intro-heart-overlay.play .intro-heart-ring  { animation: drawHaloRing 1.4s 0.15s ease-out forwards; }
-#intro-heart-overlay.play .intro-heart-svg-text { animation: revealHeartMonogram 3.1s ease forwards; }
-
-@keyframes drawNeonHeart { 0% { stroke-dashoffset: 640; } 100% { stroke-dashoffset: 0; } }
-@keyframes drawNeonHeartInner { 0% { stroke-dashoffset: 520; } 100% { stroke-dashoffset: 0; } }
-@keyframes drawHaloRing { 0% { stroke-dashoffset: 460; opacity: 0.2; } 100% { stroke-dashoffset: 0; opacity: 0.65; } }
+.intro-heart-outer {
+    stroke-dasharray: 640;
+    stroke-dashoffset: 640;
+}
+.intro-heart-inner {
+    stroke-dasharray: 520;
+    stroke-dashoffset: 520;
+}
+.intro-heart-ring {
+    stroke-dasharray: 460;
+    stroke-dashoffset: 460;
+}
+.intro-heart-svg-text {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+#intro-heart-overlay.play .intro-heart-outer {
+    animation: drawNeonHeart 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+#intro-heart-overlay.play .intro-heart-inner {
+    animation: drawNeonHeartInner 1.25s 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+#intro-heart-overlay.play .intro-heart-ring {
+    animation: drawHaloRing 1.4s 0.15s ease-out forwards;
+}
+#intro-heart-overlay.play .intro-heart-svg-text {
+    animation: revealHeartMonogram 3.1s ease forwards;
+}
+@keyframes drawNeonHeart {
+    0% { stroke-dashoffset: 640; }
+    100% { stroke-dashoffset: 0; }
+}
+@keyframes drawNeonHeartInner {
+    0% { stroke-dashoffset: 520; }
+    100% { stroke-dashoffset: 0; }
+}
+@keyframes drawHaloRing {
+    0% { stroke-dashoffset: 460; opacity: 0.2; }
+    100% { stroke-dashoffset: 0; opacity: 0.65; }
+}
 @keyframes revealHeartMonogram {
     0% { opacity: 0; transform: scale(0.82) translateY(4px); }
     24% { opacity: 0; transform: scale(0.88) translateY(3px); }
@@ -331,56 +345,69 @@ header {
 }
 @keyframes floatHeart {
     0%, 100% { transform: translateY(0px) scale(1); }
-    50% { transform: translateY(-3px) scale(1.08); }
+    50% { transform: translateY(-4px) scale(1.12); }
 }
-
-/* بطاقات زجاجية هندسية مستوحاة من الصورة */
 .msg {
-    background: linear-gradient(145deg, rgba(30, 34, 62, 0.68) 0%, rgba(19, 21, 42, 0.78) 100%);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.13);
+    background: linear-gradient(155deg, rgba(30, 58, 138, 0.58) 0%, rgba(39, 24, 82, 0.86) 100%);
+    border: 1.5px solid #22d3ee;
     box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.14),
-        0 10px 26px rgba(0, 0, 0, 0.32);
-    padding: 13px 16px;
-    border-radius: 20px 20px 6px 20px;
+        inset 0 0 14px rgba(34, 211, 238, 0.22),
+        0 0 18px rgba(34, 211, 238, 0.26);
+    padding: 13px 15px;
+    border-radius: 18px;
     max-width: 82%;
     min-width: 120px;
     align-self: flex-end;
     overflow-wrap: anywhere;
-    transition: transform 0.16s ease;
+    transition: transform 0.15s ease;
     touch-action: pan-y;
     user-select: none;
     position: relative;
     z-index: 1;
 }
 .msg::before {
-    content: "✦";
+    content: "🩵✨";
     position: absolute;
-    top: -8px;
-    right: 12px;
-    font-size: 11px;
-    color: #67e8f9;
-    opacity: 0.85;
-    animation: floatHeart 3s ease-in-out infinite;
+    top: -11px;
+    right: -8px;
+    font-size: 13px;
+    animation: floatHeart 2.8s ease-in-out infinite;
+    filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.8));
+}
+.msg::after {
+    content: "🩷";
+    position: absolute;
+    bottom: -9px;
+    left: 10px;
+    font-size: 12px;
+    opacity: 0.9;
+    filter: drop-shadow(0 0 6px rgba(244, 114, 182, 0.75));
 }
 .msg.me {
     align-self: flex-start;
-    border-radius: 20px 20px 20px 6px;
-    background: linear-gradient(145deg, rgba(134, 62, 168, 0.42) 0%, rgba(56, 26, 92, 0.72) 100%);
-    border: 1px solid rgba(244, 114, 182, 0.32);
+    background: linear-gradient(155deg, rgba(162, 28, 175, 0.52) 0%, rgba(112, 26, 117, 0.78) 100%);
+    border: 1.5px solid #e879f9;
     box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.18),
-        0 12px 30px rgba(168, 85, 247, 0.18);
+        inset 0 0 16px rgba(232, 121, 249, 0.25),
+        0 0 20px rgba(217, 70, 239, 0.34);
 }
 .msg.me::before {
-    content: "♡";
+    content: "💖✨";
     right: auto;
-    left: 12px;
-    color: #f9a8d4;
+    left: -9px;
+    top: -12px;
+    font-size: 14px;
+    animation: floatHeart 2.4s ease-in-out infinite;
+    filter: drop-shadow(0 0 10px rgba(244, 114, 182, 0.9));
 }
-
+.msg.me::after {
+    content: "💘";
+    left: auto;
+    right: 12px;
+    bottom: -9px;
+    font-size: 12px;
+    filter: drop-shadow(0 0 7px rgba(232, 121, 249, 0.85));
+}
 .msg-top {
     display: flex;
     justify-content: space-between;
@@ -389,12 +416,12 @@ header {
     margin-bottom: 5px;
 }
 .sender-name {
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 700;
-    color: #a5f3fc;
+    color: #bae6fd;
 }
 .msg.me .sender-name {
-    color: #fbcfe8;
+    color: #fae8ff;
 }
 .msg-img {
     display: block;
@@ -406,25 +433,27 @@ header {
     margin-bottom: 4px;
     object-fit: cover;
     cursor: pointer;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 .msg-text {
     display: block;
     font-size: 15.5px;
-    line-height: 1.55;
+    line-height: 1.5;
     white-space: pre-wrap;
     color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
     margin-top: 4px;
 }
 .reply-box {
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(15, 10, 32, 0.56);
     border-right: 3px solid #f472b6;
-    border-radius: 11px;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
     padding: 7px 10px;
+    border-radius: 10px;
     margin-bottom: 8px;
     font-size: 12.5px;
-    color: #f1f5f9;
+    color: #fdf2f8;
     display: flex;
     flex-direction: column;
     gap: 3px;
@@ -433,12 +462,12 @@ header {
     display: flex;
     align-items: center;
     gap: 5px;
-    color: #f9a8d4;
+    color: #fbcfe8;
     font-weight: 700;
-    font-size: 11.5px;
+    font-size: 12px;
 }
 .reply-snippet {
-    color: #e2e8f0;
+    color: #ffffff;
     white-space: pre-wrap;
     overflow: hidden;
     display: -webkit-box;
@@ -446,36 +475,39 @@ header {
     -webkit-box-orient: vertical;
 }
 .del-btn {
-    background: rgba(255, 255, 255, 0.12);
-    color: #f8fafc;
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid rgba(255, 255, 255, 0.5);
     border-radius: 8px;
     padding: 3px 7px;
-    font-size: 11.5px;
+    font-size: 12px;
     cursor: pointer;
+    height: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
     transition: transform 0.15s ease, background 0.15s ease;
 }
 .del-btn:hover {
-    background: rgba(239, 68, 68, 0.25);
-    border-color: rgba(248, 113, 113, 0.5);
+    background: #fee2e2;
+    color: #dc2626;
     transform: scale(1.06);
 }
 .time {
     display: block;
     font-size: 11px;
-    color: rgba(226, 232, 240, 0.72);
+    color: rgba(255, 255, 255, 0.85);
     margin-top: 6px;
     text-align: left;
 }
-
 #reply-bar, #img-preview-bar {
     display: none;
     justify-content: space-between;
     align-items: center;
-    background: rgba(18, 14, 34, 0.88);
-    backdrop-filter: blur(14px);
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    border-right: 3px solid #e879f9;
+    background: #140b24;
+    border-top: 1px solid rgba(34, 211, 238, 0.3);
+    border-right: 4px solid #e879f9;
     padding: 9px 14px;
     gap: 10px;
     font-size: 13px;
@@ -488,9 +520,11 @@ header {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: #f8fafc;
+    color: #fce7f3;
 }
-#reply-preview b { color: #f472b6; }
+#reply-preview b {
+    color: #f472b6;
+}
 .img-thumb-wrap {
     display: flex;
     align-items: center;
@@ -503,7 +537,7 @@ header {
     height: 44px;
     border-radius: 10px;
     object-fit: cover;
-    border: 1px solid rgba(103, 232, 249, 0.45);
+    border: 1px solid rgba(34, 211, 238, 0.55);
     flex-shrink: 0;
 }
 #img-draft-info {
@@ -514,34 +548,32 @@ header {
     text-overflow: ellipsis;
 }
 .small-cancel-btn {
-    background: rgba(255, 255, 255, 0.1);
+    background: #271342;
     color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(232, 121, 249, 0.4);
     border-radius: 8px;
     padding: 5px 10px;
+    height: auto;
     font-size: 12px;
     cursor: pointer;
     flex-shrink: 0;
 }
-
 #foot {
     display: flex;
     gap: 9px;
     padding: 12px 14px;
-    background: rgba(12, 10, 24, 0.82);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    background: linear-gradient(180deg, #110820 0%, #090512 100%);
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
     align-items: center;
     position: relative;
     z-index: 2;
 }
 #img-btn {
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    border: 1.5px solid #22d3ee;
     border-radius: 16px;
-    background: rgba(255, 255, 255, 0.07);
+    background: rgba(15, 23, 42, 0.85);
     color: #ffffff;
-    width: 46px;
+    width: 48px;
     height: 46px;
     font-size: 18px;
     display: inline-flex;
@@ -549,18 +581,19 @@ header {
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background 0.15s ease, transform 0.15s ease;
+    box-shadow: inset 0 0 10px rgba(34, 211, 238, 0.2), 0 0 12px rgba(34, 211, 238, 0.25);
 }
-#img-btn:hover { background: rgba(255, 255, 255, 0.13); }
-#img-btn:active { transform: scale(0.95); }
-
+#img-btn:active {
+    transform: scale(0.96);
+}
 textarea {
     min-width: 0;
     flex: 1;
     padding: 11px 16px;
-    border-radius: 22px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.06);
+    border-radius: 999px;
+    border: 1.5px solid #22d3ee;
+    background: rgba(15, 23, 42, 0.72);
+    box-shadow: inset 0 0 12px rgba(34, 211, 238, 0.16), 0 0 12px rgba(34, 211, 238, 0.18);
     color: #ffffff;
     font-size: 15px;
     resize: none;
@@ -568,18 +601,17 @@ textarea {
     font-family: inherit;
     line-height: 1.35;
     outline: none;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 textarea:focus {
-    border-color: rgba(232, 121, 249, 0.65);
-    box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.16);
+    border-color: #e879f9;
+    box-shadow: 0 0 16px rgba(232, 121, 249, 0.35);
 }
 #send-btn {
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 22px;
-    background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+    border: 1.5px solid #f5d0fe;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ec4899 0%, #c026d3 100%);
     color: #ffffff;
-    padding: 0 18px;
+    padding: 0 16px;
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
@@ -588,53 +620,67 @@ textarea:focus {
     align-items: center;
     gap: 6px;
     flex-shrink: 0;
-    box-shadow: 0 8px 22px rgba(168, 85, 247, 0.35);
-    transition: transform 0.15s ease, filter 0.15s ease;
+    position: relative;
+    box-shadow: 0 0 18px rgba(236, 72, 153, 0.55);
 }
-#send-btn:hover { filter: brightness(1.08); }
-#send-btn:active { transform: scale(0.96); }
-
+#send-btn::before {
+    content: "🩷";
+    position: absolute;
+    top: -10px;
+    left: 2px;
+    font-size: 12px;
+    animation: floatHeart 2.2s ease-in-out infinite;
+    filter: drop-shadow(0 0 6px rgba(244, 114, 182, 0.9));
+}
+#send-btn::after {
+    content: "✨";
+    position: absolute;
+    bottom: -9px;
+    right: 6px;
+    font-size: 11px;
+    filter: drop-shadow(0 0 6px rgba(251, 207, 232, 0.9));
+}
+#send-btn:active {
+    transform: scale(0.97);
+}
 #lightbox {
     display: none;
     position: fixed;
     inset: 0;
     z-index: 100000;
-    background: rgba(6, 5, 12, 0.92);
-    backdrop-filter: blur(8px);
+    background: rgba(8, 4, 14, 0.92);
     align-items: center;
     justify-content: center;
     padding: 18px;
 }
-#lightbox.open { display: flex; }
+#lightbox.open {
+    display: flex;
+}
 #lightbox img {
     max-width: 96vw;
     max-height: 88vh;
     border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75);
+    border: 1px solid rgba(34, 211, 238, 0.45);
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.7);
 }
 
 #auth-screen {
     position: fixed;
     inset: 0;
-    background:
-        radial-gradient(ellipse 70% 50% at 25% 20%, rgba(168, 85, 247, 0.24) 0%, transparent 65%),
-        radial-gradient(ellipse 70% 50% at 80% 80%, rgba(34, 211, 238, 0.16) 0%, transparent 65%),
-        #07060f;
+    background: radial-gradient(circle at top, #1d0c36 0%, #090612 72%);
     z-index: 99999;
     display: flex;
     justify-content: center;
     align-items: center;
 }
 .auth-card {
-    background: rgba(20, 17, 38, 0.82);
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 45px rgba(0, 0, 0, 0.55);
+    background: rgba(20, 10, 36, 0.95);
+    border: 1.5px solid rgba(34, 211, 238, 0.45);
+    box-shadow: 0 0 28px rgba(168, 85, 247, 0.25);
     width: 90%;
     max-width: 350px;
-    padding: 26px;
-    border-radius: 24px;
+    padding: 25px;
+    border-radius: 20px;
     display: flex;
     flex-direction: column;
     gap: 15px;
@@ -642,27 +688,26 @@ textarea:focus {
 }
 .auth-card input {
     width: 100%;
+    flex: none;
     text-align: center;
     padding: 12px;
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    background: #0d0718;
     color: white;
     font-size: 16px;
-    outline: none;
 }
-.auth-card input:focus { border-color: #e879f9; }
 .auth-card button {
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    border-radius: 14px;
-    background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+    border: 1px solid #f5d0fe;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #ec4899 0%, #c026d3 100%);
     color: white;
     padding: 12px;
     font-size: 15px;
     font-weight: bold;
     cursor: pointer;
     height: 48px;
-    box-shadow: 0 8px 24px rgba(168, 85, 247, 0.35);
+    box-shadow: 0 0 16px rgba(236, 72, 153, 0.45);
 }
 
 #chat-container {
@@ -695,13 +740,24 @@ textarea:focus {
                 </radialGradient>
             </defs>
 
+            <!-- هالة دائرية ناعمة تتناسق مع شبكة الخلفية النيون -->
             <circle class="intro-heart-ring" cx="120" cy="108" r="78" stroke="url(#neonInnerStroke)" stroke-width="1.2" stroke-dasharray="6 8" opacity="0.55"/>
+
+            <!-- تعبئة القلب المتدرجة -->
             <path d="M120 184 C120 184 34 130 34 68 C34 40 56 23 82 23 C99 23 112 32 120 46 C128 32 141 23 158 23 C184 23 206 40 206 68 C206 130 120 184 120 184 Z" fill="url(#neonHeartCore)"/>
+
+            <!-- إطار القلب الخارجي النيون -->
             <path class="intro-heart-outer" d="M120 184 C120 184 34 130 34 68 C34 40 56 23 82 23 C99 23 112 32 120 46 C128 32 141 23 158 23 C184 23 206 40 206 68 C206 130 120 184 120 184 Z" stroke="url(#neonHeartStroke)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- إطار داخلي رفيع بلمسة سماوية/وردية -->
             <path class="intro-heart-inner" d="M120 166 C120 166 50 122 50 72 C50 50 67 37 88 37 C101 37 112 44 120 55 C128 44 139 37 152 37 C173 37 190 50 190 72 C190 122 120 166 120 166 Z" stroke="url(#neonInnerStroke)" stroke-width="1.4" opacity="0.72"/>
+
+            <!-- نجوم صغيرة متناثرة حول القلب -->
             <circle cx="42" cy="36" r="2.2" fill="#22d3ee" opacity="0.85"/>
             <circle cx="198" cy="38" r="2.4" fill="#f472b6" opacity="0.85"/>
             <circle cx="120" cy="14" r="2" fill="#e879f9" opacity="0.9"/>
+
+            <!-- الأحرف داخل القلب -->
             <text class="intro-heart-svg-text" x="120" y="99" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" stroke="#c026d3" stroke-width="0.7" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="bold" font-size="26" letter-spacing="1.6">♾️=A+L👩‍❤️‍👨</text>
         </svg>
     </div>
@@ -717,7 +773,7 @@ textarea:focus {
         <input id="pass-input" type="password" placeholder="비밀번호 " autocomplete="off">
         <input id="name-input" type="text" maxlength="20" placeholder="여권 " autocomplete="off">
         <button onclick="login()">Enter</button>
-        <p id="error" style="color: #f87171; margin:0;"></p>
+        <p id="error" style="color: #ef4444; margin:0;"></p>
     </div>
 </div>
 
@@ -827,7 +883,10 @@ function setReply(msgObj) {
     const previewText = msgObj.text
         ? String(msgObj.text).slice(0, 80)
         : (msgObj.image ? '📷 صورة' : '');
-    replyingTo = { name: msgObj.name, text: previewText };
+    replyingTo = {
+        name: msgObj.name,
+        text: previewText
+    };
     const preview = document.getElementById('reply-preview');
     preview.replaceChildren();
 
@@ -860,6 +919,7 @@ function clearDraftImage() {
     document.getElementById('img-preview-bar').style.display = 'none';
 }
 
+// ضغط الصورة قبل الإرسال لتجنب اللاك وبطء الشبكة
 function compressImageFile(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -929,7 +989,9 @@ async function handleImageSelect(event) {
 }
 
 function attachSwipeReply(el, msgObj) {
-    let startX = 0, currentX = 0, swiping = false;
+    let startX = 0;
+    let currentX = 0;
+    let swiping = false;
 
     el.addEventListener('touchstart', (e) => {
         if (e.target.closest('.del-btn') || e.target.closest('.msg-img')) return;
@@ -952,7 +1014,9 @@ function attachSwipeReply(el, msgObj) {
         if (!swiping) return;
         swiping = false;
         el.style.transform = '';
-        if (Math.abs(currentX) >= 45) setReply(msgObj);
+        if (Math.abs(currentX) >= 45) {
+            setReply(msgObj);
+        }
         currentX = 0;
     });
 }
@@ -999,7 +1063,9 @@ function lockScreen() {
     document.getElementById('chat-container').style.display = 'none';
     document.getElementById('auth-screen').style.display = 'flex';
 
-    if (currentToken) notifyServerLock(currentToken);
+    if (currentToken) {
+        notifyServerLock(currentToken);
+    }
 }
 
 lockScreen();
@@ -1047,6 +1113,7 @@ async function login() {
         document.getElementById('chat-container').style.display = 'flex';
 
         startHeartSchedule();
+
         lastData = '';
         load();
     } catch (e) {
@@ -1054,37 +1121,58 @@ async function login() {
     }
 }
 
+// قفل فوري عند أي خروج أو تبديل تبويب أو تصغير أو فقدان تركيز
 function handleInstantExitGuard() {
-    if (!token || pickingImage) return;
+    if (!token) return;
+    if (pickingImage) return;
     lockScreen();
 }
 
-document.addEventListener('visibilitychange', () => {
-    if (document.hidden) handleInstantExitGuard();
-    else if (!token) lockScreen();
+document.addEventListener('visibilitychange', function() {
+    if (document.hidden) {
+        handleInstantExitGuard();
+    } else if (!token) {
+        lockScreen();
+    }
 });
 
-window.addEventListener('blur', () => {
+window.addEventListener('blur', function() {
     if (!token || pickingImage) return;
     clearTimeout(blurLockTimer);
     blurLockTimer = setTimeout(() => {
-        if (token && !pickingImage && !document.hasFocus()) lockScreen();
+        if (token && !pickingImage && !document.hasFocus()) {
+            lockScreen();
+        }
     }, 120);
 });
 
-window.addEventListener('focus', () => {
+window.addEventListener('focus', function() {
     clearTimeout(blurLockTimer);
     blurLockTimer = null;
-    if (!token) lockScreen();
+    if (!token) {
+        lockScreen();
+    }
 });
 
-window.addEventListener('pagehide', handleInstantExitGuard);
-window.addEventListener('pageshow', (e) => { if (e.persisted || !token) lockScreen(); });
-window.addEventListener('freeze', handleInstantExitGuard);
+window.addEventListener('pagehide', function() {
+    handleInstantExitGuard();
+});
+
+window.addEventListener('pageshow', function(event) {
+    if (event.persisted || !token) {
+        lockScreen();
+    }
+});
+
+window.addEventListener('freeze', function() {
+    handleInstantExitGuard();
+});
 
 async function deleteMsg(id) {
     try {
-        await api('/delete/' + encodeURIComponent(id), { method: 'DELETE' });
+        await api('/delete/' + encodeURIComponent(id), {
+            method: 'DELETE'
+        });
         lastData = '';
         load();
     } catch (e) {
@@ -1100,10 +1188,12 @@ async function load() {
             api('/messages', { cache: 'no-store' }),
             api('/online', { cache: 'no-store' })
         ]);
+
         if (!token) return;
 
         const data = await msgRes.json();
         const onlineData = await onlineRes.json();
+
         if (!token) return;
 
         document.getElementById('online-count').textContent = '👥 متصلين: ' + onlineData.count;
@@ -1122,13 +1212,16 @@ async function load() {
                 if (d.replyTo && d.replyTo.name) {
                     const rBox = document.createElement('div');
                     rBox.className = 'reply-box';
+
                     const rHead = document.createElement('div');
                     rHead.className = 'reply-head';
                     rHead.textContent = '↩ رد على ' + d.replyTo.name;
+
                     const rTxt = document.createElement('div');
                     rTxt.className = 'reply-snippet';
                     rTxt.setAttribute('dir', 'auto');
                     rTxt.textContent = d.replyTo.text || '';
+
                     rBox.appendChild(rHead);
                     rBox.appendChild(rTxt);
                     msg.appendChild(rBox);
@@ -1136,6 +1229,7 @@ async function load() {
 
                 const top = document.createElement('div');
                 top.className = 'msg-top';
+
                 const username = document.createElement('span');
                 username.className = 'sender-name';
                 username.textContent = d.name;
@@ -1149,6 +1243,7 @@ async function load() {
                     delBtn.onclick = () => deleteMsg(d.id);
                     top.appendChild(delBtn);
                 }
+
                 msg.appendChild(top);
 
                 if (d.image) {
@@ -1158,7 +1253,10 @@ async function load() {
                     imgEl.loading = 'lazy';
                     imgEl.decoding = 'async';
                     imgEl.alt = 'صورة مرسلة';
-                    imgEl.onclick = (e) => { e.stopPropagation(); openLightbox(d.image); };
+                    imgEl.onclick = (e) => {
+                        e.stopPropagation();
+                        openLightbox(d.image);
+                    };
                     msg.appendChild(imgEl);
                 }
 
@@ -1173,8 +1271,8 @@ async function load() {
                 const time = document.createElement('span');
                 time.className = 'time';
                 time.textContent = d.time || '';
-                msg.appendChild(time);
 
+                msg.appendChild(time);
                 attachSwipeReply(msg, d);
                 box.appendChild(msg);
             });
@@ -1194,11 +1292,16 @@ async function sendText() {
     const input = document.getElementById('m');
     const text = input.value.trim();
     const imageToSend = draftImage;
+
     if (!text && !imageToSend) return;
 
     const payload = { text, name };
-    if (imageToSend) payload.image = imageToSend;
-    if (replyingTo) payload.replyTo = replyingTo;
+    if (imageToSend) {
+        payload.image = imageToSend;
+    }
+    if (replyingTo) {
+        payload.replyTo = replyingTo;
+    }
 
     input.value = '';
     clearReply();
@@ -1231,13 +1334,18 @@ app.get('/messages', auth, (req, res) => {
 app.post('/send', auth, (req, res) => {
     const safeText = typeof req.body.text === 'string' ? req.body.text.trim().slice(0, 1000) : '';
     const safeImage = sanitizeImageDataUrl(req.body.image);
-    if (!safeText && !safeImage) return res.status(400).json({ error: 'Empty message' });
+
+    if (!safeText && !safeImage) {
+        return res.status(400).json({ error: 'Empty message' });
+    }
 
     let safeReply = null;
     if (req.body.replyTo && typeof req.body.replyTo === 'object') {
         const rName = String(req.body.replyTo.name || '').trim().slice(0, 20);
         const rText = String(req.body.replyTo.text || '').trim().slice(0, 80);
-        if (rName && rText) safeReply = { name: rName, text: rText };
+        if (rName && rText) {
+            safeReply = { name: rName, text: rText };
+        }
     }
 
     cleanMessages();
@@ -1251,10 +1359,16 @@ app.post('/send', auth, (req, res) => {
         image: safeImage,
         replyTo: safeReply,
         timestamp: now,
-        time: new Date(now).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })
+        time: new Date(now).toLocaleTimeString('ar-IQ', {
+            hour: '2-digit',
+            minute: '2-digit'
+        })
     });
 
-    if (messages.length > MAX_MESSAGES) messages = messages.slice(-MAX_MESSAGES);
+    if (messages.length > MAX_MESSAGES) {
+        messages = messages.slice(-MAX_MESSAGES);
+    }
+
     saveMessages();
     res.json({ status: 'ok' });
 });
@@ -1263,8 +1377,15 @@ app.post('/send', auth, (req, res) => {
 app.delete('/delete/:id', auth, (req, res) => {
     const msgId = req.params.id;
     const index = messages.findIndex(m => m.id === msgId);
-    if (index === -1) return res.status(404).json({ error: 'Message not found' });
-    if (messages[index].name !== req.userName) return res.status(403).json({ error: 'Forbidden' });
+
+    if (index === -1) {
+        return res.status(404).json({ error: 'Message not found' });
+    }
+
+    if (messages[index].name !== req.userName) {
+        return res.status(403).json({ error: 'Forbidden' });
+    }
+
     messages.splice(index, 1);
     saveMessages();
     res.json({ status: 'deleted' });
