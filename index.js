@@ -9,8 +9,6 @@ const PORT = process.env.PORT || 3000;
 const ROOM_PASSWORD = process.env.ROOM_PASSWORD || 'al'; // غيّر كلمة المرور إذا أردت
 const DATA_FILE = path.join(__dirname, 'messages.json');
 
-const BG_CANDIDATES = ['bg.jpg', 'bg.jpeg', 'bg.png', 'bg.webp'].map(f => path.join(__dirname, f));
-
 const MAX_AGE = 24 * 60 * 60 * 1000;
 const MAX_MESSAGES = 25; // أقصى عدد للرسائل
 const MAX_IMAGE_BASE64_LEN = 900 * 1024; // حد أقصى آمن للصورة المضغوطة
@@ -155,16 +153,6 @@ app.post('/logout', (req, res) => {
     res.json({ status: 'locked' });
 });
 
-// خلفية اختيارية من ملف bg.jpg / bg.png / bg.webp
-app.get('/bg', auth, (req, res) => {
-    const found = BG_CANDIDATES.find(p => fs.existsSync(p));
-    if (!found) {
-        return res.status(404).end();
-    }
-    res.setHeader('Cache-Control', 'no-store');
-    res.sendFile(found);
-});
-
 // عدد المتصلين
 app.get('/online', auth, (req, res) => {
     res.json({ count: activeUsers.size });
@@ -268,7 +256,7 @@ header::after {
     font-weight: 700;
 }
 
-/* Chat Stage + Canvas + Custom Image */
+/* Chat Stage + Animated Neon Hearts Canvas */
 .chat-stage {
     flex: 1;
     position: relative;
@@ -277,7 +265,7 @@ header::after {
     flex-direction: column;
     background: #060b16;
 }
-#bg-canvas {
+#hearts-canvas {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -285,23 +273,6 @@ header::after {
     z-index: 0;
     pointer-events: none;
     display: block;
-}
-#bg-photo {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    z-index: 1;
-    pointer-events: none;
-    display: none;
-}
-.chat-bg-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    background: linear-gradient(180deg, rgba(6, 12, 26, 0.34) 0%, rgba(12, 10, 28, 0.24) 55%, rgba(7, 10, 20, 0.56) 100%);
 }
 #box {
     flex: 1;
@@ -311,7 +282,7 @@ header::after {
     flex-direction: column;
     gap: 16px;
     position: relative;
-    z-index: 3;
+    z-index: 1;
 }
 
 /* Intro Heart Overlay */
@@ -745,9 +716,7 @@ textarea:focus {
     </header>
 
     <div class="chat-stage">
-        <canvas id="bg-canvas"></canvas>
-        <img id="bg-photo" alt="خلفية الغرفة">
-        <div class="chat-bg-overlay"></div>
+        <canvas id="hearts-canvas"></canvas>
         <div id="box"></div>
     </div>
 
@@ -784,54 +753,82 @@ let blurLockTimer = null;
 let introTimer = null;
 let hideTimer = null;
 let repeatEveryTwoMinTimer = null;
-let bgObjectUrl = '';
+let heartsAnimId = null;
 const TWO_MINUTES_MS = 1 * 60 * 1000;
 const MAX_RAW_MB = 15;
 const MAX_SIDE = 900;
 const JPEG_QUALITY = 0.65;
 
 const box = document.getElementById('box');
-const bgCanvas = document.getElementById('bg-canvas');
-const bgPhoto = document.getElementById('bg-photo');
+const heartsCanvas = document.getElementById('hearts-canvas');
 const introOverlay = document.getElementById('intro-heart-overlay');
 
-function drawCyberBackground() {
-    const rect = bgCanvas.parentElement.getBoundingClientRect();
-    const w = Math.max(1, Math.floor(rect.width));
-    const h = Math.max(1, Math.floor(rect.height));
+const heartColors = [
+    'rgba(34, 211, 238, 0.55)',
+    'rgba(244, 114, 182, 0.55)',
+    'rgba(192, 132, 252, 0.55)',
+    'rgba(232, 121, 249, 0.45)'
+];
+let heartsList = [];
+
+function drawHeartPath(ctx, cx, cy, size) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + size * 0.35);
+    ctx.bezierCurveTo(cx - size * 0.95, cy - size * 0.35, cx - size * 0.55, cy - size * 1.05, cx, cy - size * 0.42);
+    ctx.bezierCurveTo(cx + size * 0.55, cy - size * 1.05, cx + size * 0.95, cy - size * 0.35, cx, cy + size * 0.35);
+    ctx.closePath();
+}
+
+function initHearts(w, h) {
+    const count = Math.max(18, Math.min(36, Math.floor((w * h) / 24000)));
+    heartsList = Array.from({ length: count }, (_, i) => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        size: 10 + Math.random() * 16,
+        speedY: 0.25 + Math.random() * 0.55,
+        drift: (Math.random() - 0.5) * 0.4,
+        phase: Math.random() * Math.PI * 2,
+        color: heartColors[i % heartColors.length],
+        filled: i % 3 === 0
+    }));
+}
+
+function renderHeartsLoop() {
+    if (!token) return;
+    const parent = heartsCanvas.parentElement;
+    const w = Math.max(1, parent.clientWidth);
+    const h = Math.max(1, parent.clientHeight);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    bgCanvas.width = w * dpr;
-    bgCanvas.height = h * dpr;
+    if (heartsCanvas.width !== w * dpr || heartsCanvas.height !== h * dpr) {
+        heartsCanvas.width = w * dpr;
+        heartsCanvas.height = h * dpr;
+        initHearts(w, h);
+    }
 
-    const ctx = bgCanvas.getContext('2d');
+    const ctx = heartsCanvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Sky gradient
-    const sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#071226');
-    sky.addColorStop(0.55, '#15183e');
-    sky.addColorStop(1, '#220e35');
-    ctx.fillStyle = sky;
+    // Base cyber gradient
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#071126');
+    bg.addColorStop(0.5, '#121233');
+    bg.addColorStop(1, '#1d0c2e');
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // Neon glows
-    const g1 = ctx.createRadialGradient(w * 0.72, h * 0.22, 10, w * 0.72, h * 0.22, w * 0.65);
-    g1.addColorStop(0, 'rgba(34, 211, 238, 0.26)');
-    g1.addColorStop(1, 'rgba(34, 211, 238, 0)');
-    ctx.fillStyle = g1;
-    ctx.fillRect(0, 0, w, h);
-
-    const g2 = ctx.createRadialGradient(w * 0.24, h * 0.45, 10, w * 0.24, h * 0.45, w * 0.7);
-    g2.addColorStop(0, 'rgba(217, 70, 239, 0.24)');
-    g2.addColorStop(1, 'rgba(217, 70, 239, 0)');
-    ctx.fillStyle = g2;
+    // Soft neon radial glow
+    const glow = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.45, Math.max(w, h) * 0.65);
+    glow.addColorStop(0, 'rgba(192, 132, 252, 0.14)');
+    glow.addColorStop(0.55, 'rgba(34, 211, 238, 0.08)');
+    glow.addColorStop(1, 'rgba(6, 11, 22, 0)');
+    ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, h);
 
     // Subtle cyber grid
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
     ctx.lineWidth = 1;
-    const step = 42;
+    const step = 44;
     for (let x = 0; x <= w; x += step) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
@@ -845,80 +842,40 @@ function drawCyberBackground() {
         ctx.stroke();
     }
 
-    // Distant skyline + tower silhouette
-    const horizon = h * 0.72;
-    ctx.fillStyle = 'rgba(9, 15, 32, 0.88)';
-    const cols = 10;
-    const colW = w / cols;
-    for (let i = 0; i < cols; i++) {
-        const bh = 70 + ((i * 53) % 130);
-        ctx.fillRect(i * colW, horizon - bh, colW - 4, bh + (h - horizon));
+    // Floating neon hearts
+    for (const hr of heartsList) {
+        hr.y -= hr.speedY;
+        hr.x += Math.sin(hr.phase + hr.y * 0.015) * hr.drift;
+        if (hr.y < -30) {
+            hr.y = h + 30;
+            hr.x = Math.random() * w;
+        }
+        ctx.save();
+        drawHeartPath(ctx, hr.x, hr.y, hr.size);
+        if (hr.filled) {
+            ctx.fillStyle = hr.color.replace('0.55', '0.14').replace('0.45', '0.12');
+            ctx.fill();
+        }
+        ctx.strokeStyle = hr.color;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
     }
 
-    // Tower silhouette
-    const tx = w * 0.66;
-    const tw = Math.max(36, w * 0.13);
-    const tGrad = ctx.createLinearGradient(tx - tw / 2, 0, tx + tw / 2, 0);
-    tGrad.addColorStop(0, '#3a2a2d');
-    tGrad.addColorStop(0.5, '#b67d54');
-    tGrad.addColorStop(1, '#261824');
-    ctx.fillStyle = tGrad;
-    ctx.fillRect(tx - tw / 2, horizon - 230, tw, 230);
-
-    ctx.fillStyle = '#2a2c44';
-    ctx.beginPath();
-    ctx.moveTo(tx - tw * 0.62, horizon - 230);
-    ctx.lineTo(tx, horizon - 325);
-    ctx.lineTo(tx + tw * 0.62, horizon - 230);
-    ctx.closePath();
-    ctx.fill();
-
-    // Neon vertical sign on right
-    const sx = w - 28;
-    ctx.strokeStyle = 'rgba(34, 211, 238, 0.72)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(sx - 9, horizon - 250, 18, 175);
-
-    // Wet street reflections
-    const road = ctx.createLinearGradient(0, horizon, 0, h);
-    road.addColorStop(0, 'rgba(20, 16, 40, 0.88)');
-    road.addColorStop(1, 'rgba(5, 7, 15, 0.98)');
-    ctx.fillStyle = road;
-    ctx.fillRect(0, horizon, w, h - horizon);
-
-    ctx.strokeStyle = 'rgba(236, 72, 153, 0.35)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.45, horizon);
-    ctx.lineTo(w * 0.25, h);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
-    ctx.beginPath();
-    ctx.moveTo(w * 0.58, horizon);
-    ctx.lineTo(w * 0.82, h);
-    ctx.stroke();
+    heartsAnimId = requestAnimationFrame(renderHeartsLoop);
 }
 
-window.addEventListener('resize', () => {
-    if (token) drawCyberBackground();
-});
+function startHeartsBg() {
+    stopHeartsBg();
+    heartsList = [];
+    heartsAnimId = requestAnimationFrame(renderHeartsLoop);
+}
 
-function loadCustomBackground(activeToken) {
-    if (!activeToken) return;
-    fetch('/bg', {
-        headers: { Authorization: 'Bearer ' + activeToken },
-        cache: 'no-store'
-    })
-        .then(res => res.ok ? res.blob() : null)
-        .then(blob => {
-            if (!blob || !token) return;
-            if (bgObjectUrl) URL.revokeObjectURL(bgObjectUrl);
-            bgObjectUrl = URL.createObjectURL(blob);
-            bgPhoto.src = bgObjectUrl;
-            bgPhoto.style.display = 'block';
-        })
-        .catch(() => {});
+function stopHeartsBg() {
+    if (heartsAnimId) {
+        cancelAnimationFrame(heartsAnimId);
+        heartsAnimId = null;
+    }
 }
 
 function openLightbox(src) {
@@ -1134,12 +1091,7 @@ function lockScreen() {
     localStorage.removeItem('chatToken');
     localStorage.removeItem('chatName');
 
-    if (bgObjectUrl) {
-        URL.revokeObjectURL(bgObjectUrl);
-        bgObjectUrl = '';
-    }
-    bgPhoto.removeAttribute('src');
-    bgPhoto.style.display = 'none';
+    stopHeartsBg();
 
     token = '';
     name = '';
@@ -1207,10 +1159,7 @@ async function login() {
         document.getElementById('auth-screen').style.display = 'none';
         document.getElementById('chat-container').style.display = 'flex';
 
-        requestAnimationFrame(() => {
-            drawCyberBackground();
-            loadCustomBackground(token);
-        });
+        startHeartsBg();
         startHeartSchedule();
 
         lastData = '';
